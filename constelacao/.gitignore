@@ -1,0 +1,4 @@
+node_modules
+.wrangler
+worker/catalogo.gerado.json
+public/app.js

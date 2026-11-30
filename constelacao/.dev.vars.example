@@ -1,0 +1,3 @@
+# Copiar para .dev.vars (não vai para o git).
+# DEV_MODE=1 dispensa o Cloudflare Access, mas SÓ em localhost.
+DEV_MODE=1

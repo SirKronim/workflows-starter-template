@@ -1,0 +1,31 @@
+{
+	"name": "constelacao-skills",
+	"description": "Mapa 3D das skills reais: agentes por assunto, caminhos por função e skills em falta",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"sync:instaladas": "node scripts/sincronizar-instaladas.mjs",
+		"catalogo": "node scripts/compilar-catalogo.mjs",
+		"build:app": "esbuild src/app.ts --bundle --format=esm --minify --target=es2022 --outfile=public/app.js",
+		"build": "npm run catalogo && npm run build:app",
+		"dev": "npm run build && wrangler d1 migrations apply constelacao --local && wrangler dev",
+		"typecheck": "npm run catalogo && tsc -b",
+		"test": "npm run catalogo && vitest run",
+		"check": "npm run build && wrangler deploy --dry-run",
+		"db:migrar": "wrangler d1 migrations apply constelacao --remote",
+		"deploy": "npm run build && wrangler deploy",
+		"cf-typegen": "wrangler types --strict-vars=false"
+	},
+	"devDependencies": {
+		"@cloudflare/vitest-pool-workers": "0.21.3",
+		"@types/three": "0.170.0",
+		"@vitest/runner": "4.1.10",
+		"@vitest/snapshot": "4.1.10",
+		"esbuild": "0.28.1",
+		"three": "0.170.0",
+		"typescript": "5.9.3",
+		"vitest": "4.1.10",
+		"wrangler": "4.136.1",
+		"yaml": "2.9.1"
+	}
+}

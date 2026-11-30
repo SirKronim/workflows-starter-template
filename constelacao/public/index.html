@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Constelação de Skills</title>
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<div id="stage"></div>
+<div id="labels"></div>
+
+<div id="estado" class="estado"><div class="spinner"></div><p>A carregar a constelação…</p></div>
+
+<header>
+  <div class="brand"><div class="dot"></div><div><h1>Constelação de Skills</h1><small id="sub">As tuas skills reais, as suas ligações e o que falta construir</small></div></div>
+  <div class="kpis">
+    <div class="kpi"><b id="kSkills">–</b><span>Skills ativas</span></div>
+    <div class="kpi"><b id="kMiss" class="warn">–</b><span>Em falta</span></div>
+    <div class="kpi"><b id="kReady">–</b><span>Funções prontas</span></div>
+    <div class="kpi kpi-spark"><div><b id="kPct">–</b><span>Prontidão</span></div><div id="kSpark"></div></div>
+  </div>
+</header>
+
+<div id="builderBadge" hidden>Modo montagem: clica nos agentes pela ordem desejada</div>
+
+<aside id="left">
+  <div class="sec">
+    <h2>O que queres fazer?</h2>
+    <input id="ask" placeholder="ex.: conseguir clientes novos, fechar o mês…" autocomplete="off" maxlength="120">
+    <div id="askOut"></div>
+  </div>
+  <div class="sec pb">
+    <div class="row"><button class="pri grow" id="btnBuild">＋ Montar caminho</button><button id="btnGaps" title="Plano de construção">Lacunas</button></div>
+  </div>
+  <div class="sec flat"><h2>Funções</h2></div>
+  <div class="scroll" id="missions"></div>
+</aside>
+
+<aside id="right">
+  <div class="tabs"><button id="tSeq" class="on">Detalhe</button><button id="tGap">Plano de construção</button></div>
+  <div class="scroll" id="panel"></div>
+</aside>
+
+<footer>
+  <div class="tools"><button id="mobToggle">☰ Funções</button></div>
+  <div id="legend" class="legend"></div>
+  <div class="tools">
+    <button id="btnOrig" title="Mostrar a origem de cada skill">◎ Origem</button>
+    <button id="btnReset" title="Vista geral">⟲ Vista</button>
+  </div>
+</footer>
+<div id="tip"></div><div id="toast"></div>
+</body>
+</html>

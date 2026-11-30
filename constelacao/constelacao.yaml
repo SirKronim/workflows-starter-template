@@ -1,0 +1,113 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Constelação de Skills: a "planta" do teu sistema de agentes.
+#
+# As skills ATIVAS não se declaram aqui: são descobertas automaticamente em
+#   1. constelacao/skills/<id>/SKILL.md       (as tuas skills)
+#   2. .claude/agents/*.md                    (subagentes do projeto)
+#   3. skills-instaladas.json                 (npm run sync:instaladas)
+#
+# Aqui defines: os assuntos, onde encaixam as skills instaladas, as skills que
+# AINDA NÃO EXISTEM (agentes transparentes) e as funções (sequências).
+# Quando criares skills/<id>/SKILL.md com o mesmo id de uma skill em falta,
+# ela passa automaticamente a ativa. Depois podes apagá-la de "em_falta".
+# ─────────────────────────────────────────────────────────────────────────────
+
+dominios:
+  - { id: vendas,      nome: "Prospeção & Vendas",    cor: "#5b8cff" }
+  - { id: clientes,    nome: "Gestão de Clientes",    cor: "#2dd4bf" }
+  - { id: financas,    nome: "Finanças",              cor: "#f5b544" }
+  - { id: dados,       nome: "Análise de Dados",      cor: "#c084fc" }
+  - { id: mkt,         nome: "Marketing & Conteúdo",  cor: "#fb7185" }
+  - { id: documentos,  nome: "Documentos & Pesquisa", cor: "#38bdf8" }
+  - { id: ops,         nome: "Operações & Tech",      cor: "#4ade80" }
+  - { id: ferramentas, nome: "Ferramentas do Claude", cor: "#94a3b8" }
+
+# Assunto por omissão para skills instaladas ou agentes não listados abaixo
+dominio_por_omissao: ferramentas
+
+# Skills instaladas e agentes: assunto, título e descrição em PT-PT
+mapeamento:
+  deep-research:     { dominio: documentos, titulo: "Pesquisa aprofundada", descricao: "Investiga um tema em várias fontes e sintetiza um relatório.", entradas: "Pergunta ou tema", saidas: "Relatório com fontes" }
+  docx:              { dominio: documentos, titulo: "Documentos Word", descricao: "Cria e edita documentos .docx.", entradas: "Conteúdo", saidas: "Ficheiro .docx" }
+  pdf:               { dominio: documentos, titulo: "PDF", descricao: "Cria, junta, preenche e extrai informação de PDF.", entradas: "Documento", saidas: "Ficheiro PDF" }
+  pptx:              { dominio: documentos, titulo: "Apresentações", descricao: "Cria e edita apresentações PowerPoint.", entradas: "Mensagem e dados", saidas: "Ficheiro .pptx" }
+  docs:              { dominio: documentos, titulo: "Docs partilháveis", descricao: "Documentos vivos para partilhar e comentar.", entradas: "Conteúdo", saidas: "Documento partilhado" }
+  google-workspace:  { dominio: documentos, titulo: "Google Workspace", descricao: "Cria e altera Docs, Sheets e Slides no Google Drive.", entradas: "Conteúdo", saidas: "Ficheiro Google" }
+  xlsx:              { dominio: dados, titulo: "Folhas de cálculo", descricao: "Lê, limpa e cria ficheiros Excel e CSV.", entradas: "Dados tabulares", saidas: "Ficheiro .xlsx" }
+  skill-creator:     { dominio: ferramentas, titulo: "Criador de skills", descricao: "Cria e melhora skills. A ferramenta para preencher as lacunas desta constelação.", entradas: "Ideia da skill", saidas: "SKILL.md testado" }
+  morning:           { dominio: ferramentas, titulo: "Resumo matinal", descricao: "Resumo diário do dia de trabalho.", entradas: "Agenda e email", saidas: "Resumo" }
+  import-memory:     { dominio: ferramentas, titulo: "Importar memória" }
+  chrome-browser:    { dominio: ferramentas, titulo: "Claude no Chrome" }
+  built-in-browser:  { dominio: ferramentas, titulo: "Browser integrado" }
+  computer-use:      { dominio: ferramentas, titulo: "Controlo do computador" }
+  startup-hook-skill: { dominio: ops, titulo: "Hooks de arranque", descricao: "Prepara o ambiente de cada sessão (dependências, verificações).", entradas: "Repositório", saidas: "Hook SessionStart" }
+  workers-security-reviewer: { dominio: ops, titulo: "Auditoria de segurança", descricao: "Subagente que audita Workers, D1, Durable Objects e WebSockets antes de publicar.", entradas: "Código", saidas: "Relatório por gravidade" }
+
+# Skills que ainda tens de criar (aparecem como agentes transparentes)
+em_falta:
+  prospecao:               { titulo: "Prospeção", dominio: vendas, entradas: "Lista de alvos", saidas: "Contactos abordados", descricao: "Primeiro contacto personalizado com potenciais clientes." }
+  qualificacao-leads:      { titulo: "Qualificação de leads", dominio: vendas, entradas: "Contactos", saidas: "Leads com pontuação", descricao: "Classifica leads por orçamento, autoridade, necessidade e prazo." }
+  agendar-reunioes:        { titulo: "Agendar reuniões", dominio: vendas, entradas: "Lead interessado", saidas: "Reunião marcada", descricao: "Propõe horários e prepara a agenda da reunião." }
+  propostas:               { titulo: "Propostas", dominio: vendas, entradas: "Necessidades do cliente", saidas: "Proposta comercial", descricao: "Estrutura a proposta: problema, solução, preço e prazos." }
+  negociacao:              { titulo: "Negociação", dominio: vendas, entradas: "Proposta e objeções", saidas: "Condições acordadas", descricao: "Prepara argumentos, concessões e limites." }
+  contratos:               { titulo: "Contratos", dominio: ops, entradas: "Condições acordadas", saidas: "Contrato pronto a assinar", descricao: "Minutas, cláusulas e revisão." }
+  onboarding-cliente:      { titulo: "Onboarding de cliente", dominio: clientes, entradas: "Contrato assinado", saidas: "Cliente ativo", descricao: "Boas-vindas, recolha de dados e arranque do serviço." }
+  acompanhamento-clientes: { titulo: "Acompanhamento de clientes", dominio: clientes, entradas: "Histórico do CRM", saidas: "Plano de contacto", descricao: "Follow-ups, alertas de risco e oportunidades de upsell." }
+  satisfacao-nps:          { titulo: "Satisfação / NPS", dominio: clientes, entradas: "Carteira", saidas: "NPS e comentários", descricao: "Inquéritos de satisfação e análise das respostas." }
+  sincronizacao-crm:       { titulo: "Sincronização CRM", dominio: clientes, entradas: "Contactos e oportunidades", saidas: "CRM atualizado", descricao: "Mantém o CRM limpo e coerente." }
+  faturacao:               { titulo: "Faturação", dominio: financas, entradas: "Serviços prestados", saidas: "Faturas", descricao: "Emissão e controlo de faturas." }
+  cobrancas:               { titulo: "Cobranças", dominio: financas, entradas: "Faturas vencidas", saidas: "Lembretes e planos", descricao: "Gestão de dívidas com lembretes escalonados." }
+  fluxo-caixa:             { titulo: "Fluxo de caixa", dominio: financas, entradas: "Recebimentos e pagamentos", saidas: "Previsão de tesouraria", descricao: "Projeção semanal e mensal da tesouraria." }
+  analise-investimentos:   { titulo: "Análise de investimentos", dominio: financas, entradas: "Carteira", saidas: "Rentabilidade e risco", descricao: "Rentabilidade, volatilidade, alocação e comparação com referência." }
+  recolha-dados:           { titulo: "Recolha de dados", dominio: dados, entradas: "Fontes (CSV, API, Excel)", saidas: "Dados brutos", descricao: "Importa e junta dados de várias fontes." }
+  limpeza-dados:           { titulo: "Limpeza de dados", dominio: dados, entradas: "Dados brutos", saidas: "Dados validados", descricao: "Duplicados, formatos e valores em falta." }
+  previsao:                { titulo: "Previsão", dominio: dados, entradas: "Séries históricas", saidas: "Previsão com intervalo", descricao: "Modelos de previsão com sazonalidade." }
+  dashboard-high-end:      { titulo: "Dashboard high-end", dominio: dados, entradas: "Dados validados", saidas: "Dashboard interativo", descricao: "Visualização elegante, KPIs e detalhe por clique." }
+  relatorio-executivo:     { titulo: "Relatório executivo", dominio: dados, entradas: "Indicadores", saidas: "Relatório de 1 página", descricao: "Síntese com conclusões e próximos passos." }
+  copywriting:             { titulo: "Copywriting", dominio: mkt, entradas: "Mensagem-chave", saidas: "Textos", descricao: "Textos persuasivos para cada canal." }
+  posts-linkedin:          { titulo: "Posts LinkedIn", dominio: mkt, entradas: "Textos", saidas: "Calendário de posts", descricao: "Planeamento e escrita de publicações." }
+  campanhas-email:         { titulo: "Campanhas de email", dominio: mkt, entradas: "Segmento e textos", saidas: "Sequência de emails", descricao: "Sequências automáticas com métricas." }
+  publicacao-cloudflare:   { titulo: "Publicação Cloudflare", dominio: ops, entradas: "App auditada", saidas: "App online", descricao: "Publicação controlada, com verificações e reversão." }
+
+# Funções: sequências recomendadas de skills (por esta ordem)
+funcoes:
+  - id: conquistar-cliente
+    nome: "Conquistar um novo cliente"
+    palavras: "cliente novo clientes novos conquistar angariar vender venda prospetar prospeção captar negócio"
+    passos: [deep-research, prospecao, qualificacao-leads, agendar-reunioes, propostas, docx, negociacao, contratos, pdf, onboarding-cliente]
+  - id: fidelizar-carteira
+    nome: "Fidelizar a carteira"
+    palavras: "fidelizar reter retenção carteira acompanhar acompanhamento satisfação churn upsell"
+    passos: [sincronizacao-crm, acompanhamento-clientes, satisfacao-nps, relatorio-executivo]
+  - id: contrato-ao-dinheiro
+    nome: "Do contrato ao dinheiro"
+    palavras: "faturar faturação cobrar cobrança receber dinheiro pagamento tesouraria"
+    passos: [contratos, faturacao, cobrancas, fluxo-caixa]
+  - id: dashboard-vendas
+    nome: "Dashboard de vendas com previsão"
+    palavras: "dashboard vendas previsão forecast pipeline kpi painel"
+    passos: [sincronizacao-crm, recolha-dados, xlsx, limpeza-dados, previsao, dashboard-high-end]
+  - id: carteira-investimentos
+    nome: "Análise da carteira de investimentos"
+    palavras: "investimentos carteira ações etf rentabilidade risco bolsa finanças pessoais"
+    passos: [recolha-dados, xlsx, analise-investimentos, dashboard-high-end, relatorio-executivo]
+  - id: campanha-captacao
+    nome: "Campanha de captação"
+    palavras: "campanha marketing linkedin email captação leads divulgar conteúdo"
+    passos: [deep-research, copywriting, posts-linkedin, campanhas-email, prospecao]
+  - id: fecho-mensal
+    nome: "Fecho mensal"
+    palavras: "fecho mensal mês contas relatório mensal tesouraria"
+    passos: [faturacao, fluxo-caixa, xlsx, relatorio-executivo, pdf]
+  - id: publicar-app
+    nome: "Publicar uma app segura"
+    palavras: "app aplicação publicar deploy site segura segurança cloudflare"
+    passos: [startup-hook-skill, workers-security-reviewer, publicacao-cloudflare]
+  - id: relatorio-pesquisa
+    nome: "Relatório de pesquisa"
+    palavras: "pesquisa investigar estudo relatório mercado tema fontes"
+    passos: [deep-research, docs, pdf]
+  - id: apresentacao-cliente
+    nome: "Apresentação a cliente"
+    palavras: "apresentação slides pitch reunião cliente powerpoint"
+    passos: [deep-research, propostas, pptx]

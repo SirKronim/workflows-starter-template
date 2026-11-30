@@ -1,0 +1,55 @@
+/**
+ * Constelação de Skills: Worker + D1 + ficheiros estáticos.
+ * Ver README.md para a publicação (D1, Cloudflare Access, variáveis).
+ */
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "constelacao-skills",
+	"main": "worker/index.ts",
+	"compatibility_date": "2026-08-01",
+	"assets": {
+		"directory": "./public"
+	},
+	/** Só os URLs protegidos pelo Access: sem workers.dev nem URLs de pré-visualização */
+	"workers_dev": false,
+	"preview_urls": false,
+	/** Logs só do console.* (os logs de invocação podem guardar cabeçalhos, incl. o JWT do Access) */
+	"observability": {
+		"enabled": true,
+		"logs": { "invocation_logs": false }
+	},
+	/**
+	 * Identificação do Cloudflare Access (não são segredos).
+	 * Sem estes dois valores a API recusa tudo (falha fechada).
+	 * ACCESS_TEAM_DOMAIN: ex. "a-minha-equipa.cloudflareaccess.com"
+	 * ACCESS_AUD: "Application Audience (AUD) Tag" da aplicação no Access
+	 */
+	"vars": {
+		"ACCESS_TEAM_DOMAIN": "",
+		"ACCESS_AUD": ""
+	},
+	/**
+	 * Base de dados: funções criadas na app, skills pedidas e histórico.
+	 * Criar com `npx wrangler d1 create constelacao` e colar aqui o database_id.
+	 */
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "constelacao",
+			"database_id": "00000000-0000-0000-0000-000000000000",
+			"migrations_dir": "migrations"
+		}
+	],
+	/** Escritas na API: 30 por minuto por utilizador */
+	"ratelimits": [
+		{
+			"name": "WRITE_LIMITER",
+			"namespace_id": "2001",
+			"simple": { "limit": 30, "period": 60 }
+		}
+	],
+	/** Fotografia diária da prontidão (03:17 UTC) para o gráfico de evolução */
+	"triggers": {
+		"crons": ["17 3 * * *"]
+	}
+}

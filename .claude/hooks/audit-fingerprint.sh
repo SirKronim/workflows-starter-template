@@ -5,7 +5,9 @@
 set -euo pipefail
 cd "${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel)}"
 
-paths=(worker src wrangler.jsonc index.html package.json package-lock.json)
+paths=(worker src wrangler.jsonc index.html package.json package-lock.json
+  constelacao/worker constelacao/src constelacao/shared constelacao/public constelacao/scripts
+  constelacao/migrations constelacao/wrangler.jsonc constelacao/package.json constelacao/package-lock.json)
 
 git ls-files -z --cached --others --exclude-standard -- "${paths[@]}" \
   | sort -z \

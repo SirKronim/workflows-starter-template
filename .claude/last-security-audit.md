@@ -1,4 +1,30 @@
-<!-- fingerprint: 8f79acb44cd3837a date: 2026-11-23 -->
+<!-- fingerprint: ac52dc083806f27a date: 2026-11-30 -->
+# Auditoria de segurança: 2026-11-30 (novo subprojeto `constelacao/`)
+
+> Gerada pelo subagente `workers-security-reviewer` (só de leitura). O código da raiz (`worker/`, `src/`) não mudou desde a auditoria de 2026-11-23, que continua abaixo.
+> A primeira linha deste ficheiro guarda a impressão digital do código auditado (raiz + `constelacao/`).
+
+**Veredicto:** 0 críticos, 0 altos. Pronto para publicar, com as condições operacionais indicadas no fim.
+
+| # | Gravidade | Problema | Estado |
+|---|---|---|---|
+| 1 | Média (a verificar) | Os logs de invocação podiam guardar o cabeçalho com o JWT do Access | **Corrigido por precaução**: `observability.logs.invocation_logs: false` |
+| 2 | Média | `workers.dev` e URLs de pré-visualização ativos; nova leitura das chaves sem limite com um `kid` aleatório | **Corrigido**: `workers_dev: false`, `preview_urls: false`; nova leitura forçada no máximo de 60 em 60 s |
+| 3 | Baixa | DELETE sem verificar o dono | **Corrigido**: `AND criado_por = ?` (404 para itens de outros) + teste |
+| 4 | Baixa | Esqueleto SKILL.md: `\\` não escapado no YAML | **Corrigido**: valores YAML gerados com `JSON.stringify` |
+| 5 | Baixa | `skills-instaladas.json` vai para o git | **Aceite**: só tem skills públicas (id + início da descrição). Rever o diff depois de cada `sync:instaladas` |
+| 6 | Baixa | Source map publicado | **Corrigido**: build sem sourcemap |
+| 7 | Info | Corrida na criação de pedidos (500) | **Corrigido**: `ON CONFLICT DO NOTHING` + sufixo seguinte, 409 limpo |
+| 8 | Info | O teste de DEV_MODE passava pela razão errada | **Corrigido**: testa com `worker.fetch` e `DEV_MODE: "1"` num URL não local |
+| 9 | Info | Tokens de serviço aceites | **Corrigido**: só identidades com email + teste |
+
+Verificado sem problemas: SQL só com `bind`; JWT RS256 com `iss`/`aud`/`exp`/`nbf`, domínio da equipa validado (sem SSRF) e falha fechada; DEV_MODE só em localhost; Origin, rate limit, Content-Type, 4 KB e validação estrita nas escritas; nenhum XSS (tudo por `esc()`, cores validadas, sem `style=""`); CSP estrita sem CDN; `criado_por` nunca exposto; sem segredos no código.
+
+**Condições antes de publicar:** substituir o `database_id` e preencher `ACCESS_TEAM_DOMAIN`/`ACCESS_AUD`; criar a aplicação no Cloudflare Access com política só para o dono; correr `npm run db:migrar`.
+
+---
+
+# Auditoria anterior (código da raiz)
 # Auditoria de segurança: 2026-11-23 (após correção dos pontos baixos)
 
 > Gerada pelo subagente `workers-security-reviewer` (só de leitura) depois de quatro rondas de correções.
