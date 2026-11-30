@@ -1,0 +1,720 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Constelação de Skills</title>
+<style>
+:root{
+  --bg:#05070d; --panel:rgba(12,16,28,.78); --line:rgba(140,160,220,.16);
+  --txt:#e8ecf6; --mut:#8b94ad; --acc:#7aa2ff; --ok:#34d399; --warn:#f5b544; --bad:#fb7185;
+  --r:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);
+  font:14px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+#stage{position:fixed;inset:0}
+#labels{position:fixed;inset:0;pointer-events:none}
+.label{font-size:11px;letter-spacing:.02em;color:#dfe6ff;padding:2px 7px;border-radius:20px;
+  background:rgba(8,12,22,.55);border:1px solid rgba(255,255,255,.08);white-space:nowrap;
+  transform:translateY(-26px);transition:opacity .3s}
+.label.ghost{color:#aab3c9;font-style:italic;border-style:dashed}
+.label.dim{opacity:.18}
+.label .n{display:inline-block;min-width:16px;height:16px;line-height:16px;margin-right:5px;border-radius:50%;
+  background:var(--acc);color:#071022;font-weight:700;text-align:center;font-style:normal}
+.domlabel{font-size:12px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;opacity:.55;transform:translateY(-120px)}
+
+header{position:fixed;top:14px;left:16px;right:16px;display:flex;gap:12px;align-items:center;pointer-events:none;z-index:5}
+.brand{pointer-events:auto;display:flex;align-items:center;gap:10px}
+.brand .dot{width:28px;height:28px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#c7d6ff,#5b8cff 45%,#1b2a66 80%);box-shadow:0 0 22px #5b8cff88}
+.brand h1{font-size:16px;margin:0;font-weight:650;letter-spacing:.01em}
+.brand small{display:block;color:var(--mut);font-size:11px}
+.kpis{margin-left:auto;display:flex;gap:8px;pointer-events:auto;flex-wrap:wrap;justify-content:flex-end}
+.kpi{background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:12px;padding:6px 12px;min-width:92px}
+.kpi b{font-size:18px;font-variant-numeric:tabular-nums}
+.kpi span{display:block;font-size:10.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em}
+
+aside{position:fixed;top:78px;bottom:64px;width:320px;background:var(--panel);backdrop-filter:blur(14px);
+  border:1px solid var(--line);border-radius:var(--r);display:flex;flex-direction:column;z-index:4;overflow:hidden}
+#left{left:16px} #right{right:16px}
+.sec{padding:14px 14px 10px;border-bottom:1px solid var(--line)}
+.sec h2{margin:0 0 8px;font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--mut);font-weight:600}
+.scroll{overflow:auto;flex:1;padding:8px 10px 12px}
+input,select{width:100%;background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--txt);
+  border-radius:10px;padding:9px 11px;font:inherit;outline:none}
+input:focus,select:focus{border-color:var(--acc)}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.05);
+  color:var(--txt);padding:8px 12px;transition:.15s}
+button:hover{border-color:var(--acc);background:rgba(122,162,255,.12)}
+button.pri{background:linear-gradient(135deg,#5b8cff,#8b5cf6);border:0;color:#fff;font-weight:600}
+button.pri:hover{filter:brightness(1.12)}
+button.on{background:rgba(122,162,255,.22);border-color:var(--acc)}
+.row{display:flex;gap:8px;align-items:center}
+.mission{padding:10px 10px;border-radius:12px;cursor:pointer;border:1px solid transparent;margin-bottom:4px}
+.mission:hover{background:rgba(255,255,255,.04)}
+.mission.active{background:rgba(122,162,255,.12);border-color:rgba(122,162,255,.4)}
+.mission .t{display:flex;justify-content:space-between;gap:8px;font-weight:550}
+.mission .t em{font-style:normal;font-size:12px;font-variant-numeric:tabular-nums}
+.bar{height:4px;border-radius:4px;background:rgba(255,255,255,.07);margin-top:7px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:4px}
+.mission .chips{margin-top:6px;display:flex;gap:3px;flex-wrap:wrap}
+.chip{width:9px;height:9px;border-radius:50%}
+.chip.ghost{background:transparent!important;border:1px dashed #aab3c9}
+.hint{color:var(--mut);font-size:12px}
+.match{margin-top:8px;font-size:12.5px;padding:8px 10px;border-radius:10px;background:rgba(122,162,255,.08);border:1px solid rgba(122,162,255,.25)}
+.match b{color:#c7d6ff}
+
+.tabs{display:flex;gap:4px;padding:10px 10px 0}
+.tabs button{flex:1;padding:7px;font-size:12px}
+.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{position:relative;padding:10px 34px 10px 44px;border-radius:12px;margin-bottom:6px;background:rgba(255,255,255,.03);
+  border:1px solid var(--line);cursor:pointer}
+.steps li:hover{border-color:rgba(122,162,255,.5)}
+.steps li::before{counter-increment:s;content:counter(s);position:absolute;left:10px;top:10px;width:24px;height:24px;border-radius:50%;
+  display:grid;place-items:center;font-size:12px;font-weight:700;background:var(--c,#5b8cff);color:#071022}
+.steps li.ghost{border-style:dashed;background:rgba(245,181,68,.05);border-color:rgba(245,181,68,.45)}
+.steps li.ghost::before{background:transparent;border:1.5px dashed var(--warn);color:var(--warn)}
+.steps li:not(:last-child)::after{content:"";position:absolute;left:22px;top:38px;bottom:-12px;width:1px;background:var(--line)}
+.steps .nm{font-weight:600}
+.steps .io{font-size:11.5px;color:var(--mut);margin-top:2px}
+.steps .x{position:absolute;right:8px;top:8px;padding:0 7px;font-size:12px}
+.tag{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:20px;margin-left:6px;vertical-align:1px}
+.tag.ok{background:rgba(52,211,153,.14);color:var(--ok)}
+.tag.miss{background:rgba(245,181,68,.14);color:var(--warn)}
+.big{font-size:20px;font-weight:650;margin:2px 0 4px}
+.verdict{padding:10px 12px;border-radius:12px;margin:10px 0;font-size:12.5px}
+.verdict.ok{background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.35)}
+.verdict.miss{background:rgba(245,181,68,.08);border:1px solid rgba(245,181,68,.35)}
+.gap{display:flex;gap:10px;align-items:center;padding:10px;border-radius:12px;border:1px dashed rgba(245,181,68,.4);margin-bottom:6px;cursor:pointer}
+.gap:hover{background:rgba(245,181,68,.06)}
+.gap .s{margin-left:auto;text-align:right;font-size:11px;color:var(--mut)}
+.gap .s b{display:block;font-size:18px;color:var(--warn)}
+.gap .rk{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:12px;border:1.5px dashed var(--warn);color:var(--warn);flex:none}
+
+footer{position:fixed;left:16px;right:16px;bottom:14px;display:flex;gap:6px;flex-wrap:wrap;z-index:4;justify-content:center;pointer-events:none}
+.dom{pointer-events:auto;display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);
+  border-radius:20px;padding:5px 11px;font-size:12px;cursor:pointer;backdrop-filter:blur(10px)}
+.dom.off{opacity:.35}
+.dom i{width:9px;height:9px;border-radius:50%}
+.tools{pointer-events:auto;display:flex;gap:6px}
+.tools button{border-radius:20px;padding:5px 11px;font-size:12px;background:var(--panel);backdrop-filter:blur(10px)}
+#tip{position:fixed;pointer-events:none;z-index:9;background:rgba(8,12,22,.92);border:1px solid var(--line);border-radius:10px;
+  padding:8px 10px;font-size:12px;max-width:240px;display:none}
+#toast{position:fixed;left:50%;top:80px;transform:translateX(-50%);background:rgba(12,16,28,.95);border:1px solid var(--acc);
+  border-radius:12px;padding:8px 14px;z-index:10;opacity:0;transition:opacity .3s;pointer-events:none}
+#builderBadge{position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:6;display:none;
+  background:linear-gradient(135deg,#5b8cff,#8b5cf6);padding:6px 14px;border-radius:20px;font-size:12px;font-weight:600}
+#err{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:24px;color:var(--mut)}
+
+@media (max-width:900px){
+  header{flex-wrap:wrap}
+  .kpi{min-width:0;padding:4px 9px}.kpi b{font-size:15px}
+  aside{top:auto;width:auto;left:16px!important;right:16px!important;bottom:56px;max-height:38vh}
+  #left{display:none} body.showLeft #left{display:flex} body.showLeft #right{display:none}
+  #mobToggle{display:inline-block!important}
+  .domlabel{display:none}
+}
+#mobToggle{display:none}
+</style>
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<div id="stage"></div>
+<div id="labels"></div>
+<div id="err">Não foi possível iniciar o 3D (WebGL indisponível ou sem acesso ao CDN).</div>
+
+<header>
+  <div class="brand"><div class="dot"></div><div><h1>Constelação de Skills</h1><small>Os teus agentes, as suas ligações e o que falta construir</small></div></div>
+  <div class="kpis">
+    <div class="kpi"><b id="kSkills">–</b><span>Skills ativas</span></div>
+    <div class="kpi"><b id="kMiss" style="color:var(--warn)">–</b><span>Em falta</span></div>
+    <div class="kpi"><b id="kReady">–</b><span>Funções prontas</span></div>
+    <div class="kpi"><b id="kPct">–</b><span>Prontidão</span></div>
+  </div>
+</header>
+
+<div id="builderBadge">Modo montagem — clica nos agentes pela ordem desejada</div>
+
+<aside id="left">
+  <div class="sec">
+    <h2>O que queres fazer?</h2>
+    <input id="ask" placeholder="ex.: conseguir clientes novos, fechar o mês…" autocomplete="off">
+    <div id="askOut"></div>
+  </div>
+  <div class="sec" style="padding-bottom:12px">
+    <div class="row"><button class="pri" id="btnBuild" style="flex:1">＋ Montar caminho</button><button id="btnGaps" title="Plano de construção">Lacunas</button></div>
+  </div>
+  <div class="sec" style="border:0;padding-bottom:0"><h2>Funções</h2></div>
+  <div class="scroll" id="missions"></div>
+</aside>
+
+<aside id="right">
+  <div class="tabs"><button id="tSeq" class="on">Detalhe</button><button id="tGap">Plano de construção</button></div>
+  <div class="scroll" id="panel"></div>
+</aside>
+
+<footer>
+  <div class="tools"><button id="mobToggle">☰ Funções</button></div>
+  <div id="legend" style="display:contents"></div>
+  <div class="tools">
+    <button id="btnReset" title="Vista geral">⟲ Vista</button>
+    <button id="btnExport" title="Exportar catálogo JSON">⤓ Exportar</button>
+    <button id="btnImport" title="Importar catálogo JSON">⤒ Importar</button>
+    <input type="file" id="file" accept="application/json" hidden>
+  </div>
+</footer>
+<div id="tip"></div><div id="toast"></div>
+
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { CSS2DRenderer, CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+
+/* ───────────────────────── Catálogo (exemplo editável) ───────────────────────── */
+const DEFAULT = {
+  domains: [
+    { id:"vendas",   name:"Prospeção & Vendas",  color:"#5b8cff" },
+    { id:"clientes", name:"Gestão de Clientes",  color:"#2dd4bf" },
+    { id:"financas", name:"Finanças",            color:"#f5b544" },
+    { id:"dados",    name:"Análise de Dados",    color:"#c084fc" },
+    { id:"mkt",      name:"Marketing & Conteúdo",color:"#fb7185" },
+    { id:"ops",      name:"Operações & Tech",    color:"#4ade80" }
+  ],
+  skills: [
+    { id:"pesquisa-mercado", name:"Pesquisa de mercado", domain:"vendas", active:true,  in:"Setor, região", out:"Lista de alvos" , desc:"Identifica empresas e segmentos com potencial."},
+    { id:"prospecao",        name:"Prospeção",           domain:"vendas", active:true,  in:"Lista de alvos", out:"Contactos abordados", desc:"Primeiro contacto personalizado com potenciais clientes."},
+    { id:"qualificacao",     name:"Qualificação de leads",domain:"vendas", active:false, in:"Contactos", out:"Leads com score", desc:"Classifica leads por orçamento, autoridade, necessidade e prazo."},
+    { id:"propostas",        name:"Propostas",           domain:"vendas", active:true,  in:"Necessidades do cliente", out:"Proposta comercial", desc:"Gera propostas comerciais estruturadas e com preço."},
+    { id:"negociacao",       name:"Negociação",          domain:"vendas", active:false, in:"Proposta + objeções", out:"Condições acordadas", desc:"Prepara argumentos, concessões e limites."},
+    { id:"onboarding",       name:"Onboarding de cliente",domain:"clientes", active:false, in:"Contrato assinado", out:"Cliente ativo", desc:"Boas-vindas, recolha de dados e arranque do serviço."},
+    { id:"acompanhamento",   name:"Acompanhamento de clientes",domain:"clientes", active:true, in:"Histórico CRM", out:"Plano de contacto", desc:"Follow-ups, alertas de risco e oportunidades de upsell."},
+    { id:"nps",              name:"Satisfação / NPS",    domain:"clientes", active:false, in:"Carteira", out:"Índice NPS e comentários", desc:"Inquéritos de satisfação e análise de respostas."},
+    { id:"crm",              name:"Sincronização CRM",   domain:"clientes", active:true, in:"Contactos e oportunidades", out:"CRM atualizado", desc:"Mantém o CRM limpo e coerente."},
+    { id:"faturacao",        name:"Faturação",           domain:"financas", active:true, in:"Serviços prestados", out:"Faturas", desc:"Emissão e controlo de faturas."},
+    { id:"cobrancas",        name:"Cobranças",           domain:"financas", active:false, in:"Faturas vencidas", out:"Lembretes e planos", desc:"Gestão de dívidas e lembretes escalonados."},
+    { id:"tesouraria",       name:"Fluxo de caixa",      domain:"financas", active:true, in:"Recebimentos e pagamentos", out:"Previsão de tesouraria", desc:"Projeção semanal e mensal da tesouraria."},
+    { id:"investimentos",    name:"Análise de investimentos",domain:"financas", active:true, in:"Carteira", out:"Rentabilidade e risco", desc:"Rentabilidade, volatilidade, alocação e benchmark."},
+    { id:"recolha",          name:"Recolha de dados",    domain:"dados", active:true, in:"Fontes (CSV, API, Excel)", out:"Dados brutos", desc:"Importa e junta dados de várias fontes."},
+    { id:"limpeza",          name:"Limpeza de dados",    domain:"dados", active:true, in:"Dados brutos", out:"Dados validados", desc:"Duplicados, formatos, valores em falta."},
+    { id:"previsao",         name:"Previsão",            domain:"dados", active:false, in:"Séries históricas", out:"Forecast com intervalo", desc:"Modelos de previsão com sazonalidade."},
+    { id:"dashboard",        name:"Dashboard high-end",  domain:"dados", active:true, in:"Dados validados", out:"Dashboard interativo", desc:"Visualização elegante, KPIs e drill-down."},
+    { id:"relatorio",        name:"Relatório executivo", domain:"dados", active:true, in:"Indicadores", out:"Relatório de 1 página", desc:"Síntese com conclusões e próximos passos."},
+    { id:"copy",             name:"Copywriting",         domain:"mkt", active:true, in:"Mensagem-chave", out:"Textos", desc:"Textos persuasivos para cada canal."},
+    { id:"linkedin",         name:"Posts LinkedIn",      domain:"mkt", active:true, in:"Textos", out:"Calendário de posts", desc:"Planeamento e escrita de publicações."},
+    { id:"email",            name:"Campanhas de email",  domain:"mkt", active:false, in:"Segmento + textos", out:"Sequência de emails", desc:"Sequências automáticas com métricas."},
+    { id:"agenda",           name:"Agendar reuniões",    domain:"ops", active:true, in:"Lead interessado", out:"Reunião marcada", desc:"Propõe horários e envia convites."},
+    { id:"contratos",        name:"Contratos",           domain:"ops", active:false, in:"Condições acordadas", out:"Contrato pronto a assinar", desc:"Minutas, cláusulas e revisão."},
+    { id:"dev-app",          name:"Desenvolver app",     domain:"ops", active:true, in:"Requisitos", out:"App funcional", desc:"Apps e dashboards web."},
+    { id:"seguranca",        name:"Auditoria de segurança",domain:"ops", active:true, in:"Código", out:"Relatório por gravidade", desc:"Revisão de segurança antes de publicar."},
+    { id:"publicar",         name:"Publicação Cloudflare",domain:"ops", active:true, in:"App auditada", out:"App online", desc:"Deploy controlado com verificações."}
+  ],
+  missions: [
+    { id:"m1", name:"Conquistar um novo cliente", kw:"cliente novo clientes novos conquistar angariar vender venda prospetar prospeção captar negócio",
+      steps:["pesquisa-mercado","prospecao","qualificacao","agenda","propostas","negociacao","contratos","onboarding"] },
+    { id:"m2", name:"Fidelizar a carteira", kw:"fidelizar reter retenção carteira acompanhar acompanhamento satisfação churn upsell",
+      steps:["crm","acompanhamento","nps","relatorio"] },
+    { id:"m3", name:"Do contrato ao dinheiro", kw:"faturar faturação cobrar cobrança receber dinheiro pagamento tesouraria",
+      steps:["contratos","faturacao","cobrancas","tesouraria"] },
+    { id:"m4", name:"Dashboard de vendas com previsão", kw:"dashboard vendas previsão forecast pipeline kpi painel",
+      steps:["crm","recolha","limpeza","previsao","dashboard"] },
+    { id:"m5", name:"Análise da carteira de investimentos", kw:"investimentos carteira ações etf rentabilidade risco bolsa finanças pessoais",
+      steps:["recolha","limpeza","investimentos","dashboard","relatorio"] },
+    { id:"m6", name:"Campanha de captação", kw:"campanha marketing linkedin email captação leads divulgar conteúdo",
+      steps:["pesquisa-mercado","copy","linkedin","email","prospecao"] },
+    { id:"m7", name:"Fecho mensal", kw:"fecho mensal mês contas relatório mensal tesouraria",
+      steps:["faturacao","tesouraria","dashboard","relatorio"] },
+    { id:"m8", name:"Publicar uma app segura", kw:"app aplicação publicar deploy site segura segurança cloudflare",
+      steps:["dev-app","seguranca","publicar"] }
+  ]
+};
+
+/* ───────────────────────── Estado + persistência ───────────────────────── */
+const KEY = "constelacao-skills.v1";
+const clone = o => JSON.parse(JSON.stringify(o));
+let data = clone(DEFAULT);
+try { const s = localStorage.getItem(KEY); if (s) { const p = JSON.parse(s); if (valid(p)) data = p; } } catch {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch {} };
+
+function valid(p){
+  return p && Array.isArray(p.domains) && Array.isArray(p.skills) && Array.isArray(p.missions)
+    && p.domains.every(d => typeof d.id==="string" && typeof d.name==="string" && /^#[0-9a-f]{6}$/i.test(d.color))
+    && p.skills.every(s => typeof s.id==="string" && typeof s.name==="string" && typeof s.domain==="string")
+    && p.missions.every(m => typeof m.name==="string" && Array.isArray(m.steps));
+}
+
+const S = id => data.skills.find(s => s.id === id);
+const D = id => data.domains.find(d => d.id === id) || { name:id, color:"#94a3b8" };
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm = s => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+const readiness = m => { const st = m.steps.map(S).filter(Boolean); return st.length ? st.filter(s=>s.active).length / st.length : 0; };
+const readyColor = r => r === 1 ? "var(--ok)" : r >= .6 ? "var(--warn)" : "var(--bad)";
+
+const ui = { mission:null, skill:null, builder:false, seq:[], tab:"seq", hiddenDomains:new Set() };
+
+/* ───────────────────────── Three.js ───────────────────────── */
+const stage = document.getElementById("stage");
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ antialias:true }); }
+catch { document.getElementById("err").style.display="grid"; throw new Error("WebGL"); }
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+stage.appendChild(renderer.domElement);
+
+const labelRenderer = new CSS2DRenderer({ element: document.getElementById("labels") });
+labelRenderer.setSize(innerWidth, innerHeight);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x05070d, 0.012);
+const camera = new THREE.PerspectiveCamera(50, innerWidth/innerHeight, 0.1, 500);
+const HOME = { pos:new THREE.Vector3(0, 22, 42), target:new THREE.Vector3(0, 0, 0) };
+camera.position.copy(HOME.pos);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = .06;
+controls.autoRotate = true; controls.autoRotateSpeed = .35;
+controls.minDistance = 6; controls.maxDistance = 110;
+controls.addEventListener("start", () => { controls.autoRotate = false; tour = null; });
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.9, 0.55, 0.18);
+composer.addPass(bloom);
+
+scene.add(new THREE.AmbientLight(0x8899cc, .6));
+const key = new THREE.PointLight(0xffffff, 300, 0, 2); key.position.set(10, 25, 15); scene.add(key);
+
+// Campo de estrelas
+{
+  const g = new THREE.BufferGeometry(), n = 2500, p = new Float32Array(n*3);
+  for (let i=0;i<n;i++){ const r = 90 + Math.random()*120, t = Math.random()*Math.PI*2, f = Math.acos(2*Math.random()-1);
+    p[i*3]=r*Math.sin(f)*Math.cos(t); p[i*3+1]=r*Math.cos(f); p[i*3+2]=r*Math.sin(f)*Math.sin(t); }
+  g.setAttribute("position", new THREE.BufferAttribute(p,3));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color:0x9fb3ff, size:.35, transparent:true, opacity:.6 })));
+}
+// Grelha subtil
+{
+  const grid = new THREE.PolarGridHelper(34, 12, 6, 96, 0x1f2a4a, 0x141c33);
+  grid.position.y = -6; grid.material.transparent = true; grid.material.opacity = .45; scene.add(grid);
+}
+
+let world = new THREE.Group(); scene.add(world);
+const agents = new Map();   // id -> { group, core, shell, ring, label, pos, skill }
+let edgeGroup, pathGroup, comets = [];
+const pickables = [];
+
+const coreGeo = new THREE.IcosahedronGeometry(.62, 2);
+const shellGeo = new THREE.IcosahedronGeometry(1.0, 1);
+const ringGeo = new THREE.TorusGeometry(1.35, .025, 8, 80);
+
+function layout(){
+  const pos = new Map(); const doms = data.domains; const R = 16;
+  doms.forEach((d, i) => {
+    const a = i / doms.length * Math.PI * 2;
+    const c = new THREE.Vector3(Math.cos(a)*R, Math.sin(i*1.7)*2, Math.sin(a)*R);
+    const ss = data.skills.filter(s => s.domain === d.id);
+    const rr = 2.6 + ss.length * .35;
+    ss.forEach((s, j) => {           // esfera de Fibonacci à volta do centro do domínio
+      const y = ss.length === 1 ? 0 : 1 - (j/(ss.length-1))*2, r = Math.sqrt(1-y*y), th = j * 2.39996;
+      pos.set(s.id, c.clone().add(new THREE.Vector3(Math.cos(th)*r*rr, y*rr*.8, Math.sin(th)*r*rr)));
+    });
+    pos.set("__dom_"+d.id, c);
+  });
+  return pos;
+}
+
+function disposeWorld(){
+  world.traverse(o => { if (o.isCSS2DObject) o.element.remove(); });
+  scene.remove(world); world = new THREE.Group(); scene.add(world);
+  agents.clear(); pickables.length = 0; comets = [];
+}
+
+function buildWorld(){
+  disposeWorld();
+  const pos = layout();
+  data.domains.forEach(d => {
+    const el = document.createElement("div"); el.className = "label domlabel"; el.textContent = d.name; el.style.color = d.color;
+    const o = new CSS2DObject(el); o.position.copy(pos.get("__dom_"+d.id)); world.add(o);
+    // halo do domínio
+    const halo = new THREE.Mesh(new THREE.SphereGeometry(5.8, 32, 16),
+      new THREE.MeshBasicMaterial({ color:d.color, transparent:true, opacity:.025, depthWrite:false }));
+    halo.position.copy(pos.get("__dom_"+d.id)); halo.userData.domHalo = d.id; world.add(halo);
+  });
+  data.skills.forEach(s => {
+    const col = new THREE.Color(D(s.domain).color);
+    const g = new THREE.Group(); g.position.copy(pos.get(s.id));
+    const core = new THREE.Mesh(coreGeo, s.active
+      ? new THREE.MeshStandardMaterial({ color:col, emissive:col, emissiveIntensity:1.1, roughness:.3, metalness:.4, transparent:true })
+      : new THREE.MeshBasicMaterial({ color:0xdde4ff, transparent:true, opacity:.06, depthWrite:false }));
+    const shell = new THREE.Mesh(shellGeo, new THREE.MeshBasicMaterial({
+      color: s.active ? col : 0xc9d3f0, wireframe:true, transparent:true, opacity: s.active ? .35 : .45, depthWrite:false }));
+    const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: s.active ? col : 0xf5b544, transparent:true, opacity: s.active ? .55 : .35 }));
+    ring.rotation.x = Math.PI/2 + (Math.random()-.5)*.6;
+    g.add(core, shell, ring);
+    core.userData.id = s.id; pickables.push(core);
+    const el = document.createElement("div"); el.className = "label" + (s.active ? "" : " ghost");
+    el.innerHTML = esc(s.name) + (s.active ? "" : " · por definir");
+    const label = new CSS2DObject(el); g.add(label);
+    world.add(g);
+    agents.set(s.id, { group:g, core, shell, ring, label, el, pos:g.position, skill:s, phase:Math.random()*6 });
+  });
+  buildEdges();
+  applyFocus();
+}
+
+function curveBetween(a, b){
+  const mid = a.clone().add(b).multiplyScalar(.5);
+  mid.y += 2 + a.distanceTo(b) * .18;
+  return new THREE.QuadraticBezierCurve3(a.clone(), mid, b.clone());
+}
+
+function buildEdges(){
+  if (edgeGroup) world.remove(edgeGroup);
+  edgeGroup = new THREE.Group(); world.add(edgeGroup);
+  const seen = new Map();
+  data.missions.forEach(m => m.steps.forEach((id, i) => {
+    const nx = m.steps[i+1]; if (!nx || !agents.has(id) || !agents.has(nx)) return;
+    const k = id < nx ? id+"|"+nx : nx+"|"+id; seen.set(k, (seen.get(k)||0) + 1);
+  }));
+  seen.forEach((w, k) => {
+    const [a, b] = k.split("|"); const A = agents.get(a), B = agents.get(b);
+    const pts = curveBetween(A.pos, B.pos).getPoints(40);
+    const ghost = !A.skill.active || !B.skill.active;
+    const mat = ghost
+      ? new THREE.LineDashedMaterial({ color:0xf5b544, dashSize:.35, gapSize:.3, transparent:true, opacity:.22 })
+      : new THREE.LineBasicMaterial({ color:0x7aa2ff, transparent:true, opacity:Math.min(.12 + w*.08, .4) });
+    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), mat);
+    if (ghost) line.computeLineDistances();
+    line.userData = { a, b, base:mat.opacity }; edgeGroup.add(line);
+  });
+}
+
+function buildPath(steps){
+  if (pathGroup) { world.remove(pathGroup); pathGroup = null; }
+  comets = [];
+  const valid = steps.filter(id => agents.has(id));
+  if (valid.length < 2) return;
+  pathGroup = new THREE.Group(); world.add(pathGroup);
+  const curves = [];
+  for (let i=0;i<valid.length-1;i++){
+    const A = agents.get(valid[i]), B = agents.get(valid[i+1]);
+    const c = curveBetween(A.pos, B.pos); curves.push(c);
+    const ghost = !A.skill.active || !B.skill.active;
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(c, 48, ghost ? .045 : .07, 8, false),
+      new THREE.MeshBasicMaterial({ color: ghost ? 0xf5b544 : 0x9fc0ff, transparent:true, opacity: ghost ? .45 : .85 }));
+    pathGroup.add(tube);
+  }
+  for (let k=0;k<3;k++){
+    const m = new THREE.Mesh(new THREE.SphereGeometry(.16, 16, 8), new THREE.MeshBasicMaterial({ color:0xffffff }));
+    pathGroup.add(m); comets.push({ mesh:m, curves, offset:k / 3 });
+  }
+  // números de ordem nas etiquetas
+  valid.forEach((id, i) => {
+    const a = agents.get(id); a.el.innerHTML = `<span class="n">${i+1}</span>` + esc(a.skill.name) + (a.skill.active ? "" : " · por definir");
+  });
+}
+
+function resetLabels(){
+  agents.forEach(a => a.el.innerHTML = esc(a.skill.name) + (a.skill.active ? "" : " · por definir"));
+}
+
+function applyFocus(){
+  resetLabels();
+  const steps = ui.builder ? ui.seq : ui.mission ? ui.mission.steps : null;
+  const focus = steps ? new Set(steps) : null;
+  agents.forEach((a, id) => {
+    const hiddenDom = ui.hiddenDomains.has(a.skill.domain);
+    const on = !hiddenDom && (!focus || focus.has(id) || (ui.builder && !ui.seq.length));
+    const f = on ? 1 : .12;
+    a.core.material.opacity = a.skill.active ? f : (on ? .08 : .02);
+    a.shell.material.opacity = (a.skill.active ? .35 : .5) * f;
+    a.ring.material.opacity = (a.skill.active ? .55 : .35) * f;
+    a.el.classList.toggle("dim", !on);
+    a.group.visible = !hiddenDom || !!focus;
+  });
+  edgeGroup?.children.forEach(l => {
+    const hid = ui.hiddenDomains.has(S(l.userData.a)?.domain) || ui.hiddenDomains.has(S(l.userData.b)?.domain);
+    l.material.opacity = focus || hid ? l.userData.base * .25 : l.userData.base;
+  });
+  buildPath(steps || []);
+}
+
+/* ───────────────────────── Câmara: voos e tour ───────────────────────── */
+let fly = null, tour = null;
+function flyTo(target, dist = 14){
+  const dir = camera.position.clone().sub(controls.target).normalize();
+  fly = { t:0, p0:camera.position.clone(), t0:controls.target.clone(),
+          p1:target.clone().add(dir.multiplyScalar(dist)).add(new THREE.Vector3(0, dist*.25, 0)), t1:target.clone() };
+  controls.autoRotate = false;
+}
+function flyHome(){ fly = { t:0, p0:camera.position.clone(), t0:controls.target.clone(), p1:HOME.pos.clone(), t1:HOME.target.clone() }; }
+function centroid(ids){ const v = new THREE.Vector3(); let n=0; ids.forEach(id => { const a = agents.get(id); if (a){ v.add(a.pos); n++; } }); return n ? v.divideScalar(n) : v; }
+function startTour(steps){
+  const ids = steps.filter(id => agents.has(id)); if (!ids.length) return;
+  tour = { ids, i:0, next:0 };
+}
+
+/* ───────────────────────── Interação 3D ───────────────────────── */
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(), tip = document.getElementById("tip");
+let down = null, hover = null;
+function pick(e){
+  mouse.set(e.clientX/innerWidth*2-1, -(e.clientY/innerHeight)*2+1);
+  ray.setFromCamera(mouse, camera);
+  const hit = ray.intersectObjects(pickables.filter(p => agents.get(p.userData.id).group.visible), false)[0];
+  return hit ? hit.object.userData.id : null;
+}
+renderer.domElement.addEventListener("pointerdown", e => down = { x:e.clientX, y:e.clientY });
+renderer.domElement.addEventListener("pointermove", e => {
+  const id = pick(e); hover = id;
+  renderer.domElement.style.cursor = id ? "pointer" : "grab";
+  if (id){
+    const s = S(id), blocks = data.missions.filter(m => m.steps.includes(id)).length;
+    tip.innerHTML = `<b>${esc(s.name)}</b> ${s.active ? '<span class="tag ok">ativa</span>' : '<span class="tag miss">em falta</span>'}<br>
+      <span class="hint">${esc(D(s.domain).name)} · usada em ${blocks} função(ões)</span>`;
+    tip.style.display = "block"; tip.style.left = (e.clientX+14)+"px"; tip.style.top = (e.clientY+14)+"px";
+  } else tip.style.display = "none";
+});
+renderer.domElement.addEventListener("pointerup", e => {
+  if (!down || Math.hypot(e.clientX-down.x, e.clientY-down.y) > 5) return;
+  const id = pick(e); if (!id) return;
+  if (ui.builder){ ui.seq.push(id); applyFocus(); renderPanel(); }
+  else { ui.skill = id; ui.tab = "seq"; renderPanel(); flyTo(agents.get(id).pos, 10); }
+});
+
+/* ───────────────────────── Painéis ───────────────────────── */
+const $ = id => document.getElementById(id);
+function toast(msg){ const t = $("toast"); t.textContent = msg; t.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.opacity = 0, 2200); }
+
+function renderKPIs(){
+  const act = data.skills.filter(s=>s.active).length, miss = data.skills.length - act;
+  const ready = data.missions.filter(m => readiness(m) === 1).length;
+  const avg = data.missions.reduce((a,m)=>a+readiness(m),0) / (data.missions.length||1);
+  $("kSkills").textContent = act; $("kMiss").textContent = miss;
+  $("kReady").textContent = `${ready}/${data.missions.length}`;
+  $("kPct").textContent = Math.round(avg*100) + "%"; $("kPct").style.color = readyColor(avg);
+}
+
+function renderMissions(){
+  $("missions").innerHTML = data.missions.map(m => {
+    const r = readiness(m);
+    return `<div class="mission ${ui.mission?.id===m.id?"active":""}" data-m="${esc(m.id)}">
+      <div class="t"><span>${esc(m.name)}</span><em style="color:${readyColor(r)}">${Math.round(r*100)}%</em></div>
+      <div class="chips">${m.steps.map(id => { const s = S(id); return `<i class="chip ${s?.active?"":"ghost"}" style="background:${D(s?.domain).color}"></i>`; }).join("")}</div>
+      <div class="bar"><i style="width:${r*100}%;background:${readyColor(r)}"></i></div></div>`;
+  }).join("") || '<p class="hint">Ainda não há funções.</p>';
+}
+
+function gapsRanking(){
+  return data.skills.filter(s => !s.active).map(s => {
+    const ms = data.missions.filter(m => m.steps.includes(s.id));
+    const unlock = ms.filter(m => m.steps.every(id => id === s.id || S(id)?.active)).length;
+    return { s, ms, unlock };
+  }).sort((a,b) => b.unlock - a.unlock || b.ms.length - a.ms.length);
+}
+
+function stepsHTML(steps, removable){
+  return `<ol class="steps">${steps.map((id, i) => { const s = S(id); if (!s) return "";
+    return `<li class="${s.active?"":"ghost"}" style="--c:${D(s.domain).color}" data-s="${esc(id)}">
+      <div class="nm">${esc(s.name)} ${s.active?'<span class="tag ok">ativa</span>':'<span class="tag miss">por definir</span>'}</div>
+      <div class="io">${esc(s.in||"?")} → ${esc(s.out||"?")}</div>
+      ${removable?`<button class="x" data-rm="${i}" title="Remover">×</button>`:""}</li>`; }).join("")}</ol>`;
+}
+
+function renderPanel(){
+  $("tSeq").classList.toggle("on", ui.tab==="seq"); $("tGap").classList.toggle("on", ui.tab==="gap");
+  const P = $("panel");
+  if (ui.tab === "gap"){
+    const g = gapsRanking();
+    P.innerHTML = `<p class="hint" style="margin:6px 4px 12px">Skills em falta, ordenadas pelo impacto: quantas funções ficam <b>completas</b> ao criar cada uma.</p>` +
+      (g.map((x, i) => `<div class="gap" data-s="${esc(x.s.id)}"><div class="rk">${i+1}</div>
+        <div><b>${esc(x.s.name)}</b><div class="hint">${esc(D(x.s.domain).name)} · em ${x.ms.length} função(ões)</div></div>
+        <div class="s"><b>${x.unlock}</b>desbloqueia</div></div>`).join("") || '<div class="verdict ok">Não falta nenhuma skill. Todas as funções estão prontas.</div>');
+    return;
+  }
+  if (ui.builder){
+    P.innerHTML = `<div class="big">Novo caminho</div><p class="hint">Clica nos agentes no espaço 3D pela ordem pretendida. Se a skill ainda não existir, cria-a aqui como agente transparente.</p>
+      ${ui.seq.length ? stepsHTML(ui.seq, true) : '<div class="verdict miss">Ainda sem passos.</div>'}
+      <div class="sec" style="padding:12px 0;border-bottom:0">
+        <h2>Skill que ainda não existe</h2>
+        <div class="row"><input id="ghName" placeholder="ex.: Análise de concorrência" maxlength="60"></div>
+        <div class="row" style="margin-top:6px"><select id="ghDom">${data.domains.map(d=>`<option value="${esc(d.id)}">${esc(d.name)}</option>`).join("")}</select>
+        <button id="ghAdd">＋</button></div>
+      </div>
+      <h2 class="hint" style="font-size:11px;text-transform:uppercase;letter-spacing:.12em">Nome da função</h2>
+      <input id="mName" placeholder="ex.: Expandir para Espanha" maxlength="60">
+      <input id="mKw" placeholder="palavras-chave (opcional)" maxlength="200" style="margin-top:6px">
+      <div class="row" style="margin-top:10px"><button class="pri" id="mSave" style="flex:1">Guardar função</button><button id="mCancel">Cancelar</button></div>`;
+    return;
+  }
+  if (ui.skill){
+    const s = S(ui.skill); if (!s){ ui.skill = null; return renderPanel(); }
+    const ms = data.missions.filter(m => m.steps.includes(s.id));
+    P.innerHTML = `<div class="hint" style="color:${D(s.domain).color}">${esc(D(s.domain).name)}</div>
+      <div class="big">${esc(s.name)}</div>
+      ${s.active ? '<span class="tag ok" style="margin:0">ativa</span>' : '<span class="tag miss" style="margin:0">em falta: agente transparente</span>'}
+      <p>${esc(s.desc||"")}</p>
+      <div class="verdict ${s.active?"ok":"miss"}"><b>Entradas:</b> ${esc(s.in||"—")}<br><b>Saídas:</b> ${esc(s.out||"—")}</div>
+      ${s.active ? "" : `<div class="verdict miss">Bloqueia <b>${ms.length}</b> função(ões). Próximo passo: definir esta skill (objetivo, entradas, saídas e exemplos) e depois marcá-la como ativa.</div>
+        <button class="pri" id="markActive" style="width:100%">Já criei esta skill → ativar</button>`}
+      <h2 class="hint" style="margin:14px 0 6px;font-size:11px;text-transform:uppercase;letter-spacing:.12em">Participa em</h2>
+      ${ms.map(m => `<div class="mission" data-m="${esc(m.id)}"><div class="t"><span>${esc(m.name)}</span><em style="color:${readyColor(readiness(m))}">${Math.round(readiness(m)*100)}%</em></div></div>`).join("") || '<p class="hint">Ainda não faz parte de nenhuma função.</p>'}`;
+    return;
+  }
+  if (ui.mission){
+    const m = ui.mission, r = readiness(m), miss = m.steps.map(S).filter(s => s && !s.active);
+    P.innerHTML = `<div class="hint">Sequência recomendada</div><div class="big">${esc(m.name)}</div>
+      <div class="bar" style="height:6px"><i style="width:${r*100}%;background:${readyColor(r)}"></i></div>
+      <div class="verdict ${miss.length?"miss":"ok"}">${miss.length
+        ? `Faltam <b>${miss.length}</b> skill(s): ${miss.map(s=>esc(s.name)).join(", ")}. Aparecem como agentes transparentes.`
+        : "Todas as skills existem. Esta função está pronta a executar."}</div>
+      ${stepsHTML(m.steps, false)}
+      <div class="row" style="margin-top:10px"><button class="pri" id="tourBtn" style="flex:1">✈ Percorrer o caminho</button><button id="copyBtn">Copiar</button></div>
+      ${m.custom ? '<button id="delM" style="width:100%;margin-top:6px">Apagar esta função</button>' : ""}`;
+    return;
+  }
+  const g = gapsRanking()[0];
+  P.innerHTML = `<div class="big">Bem-vindo à constelação</div>
+    <p class="hint">Cada esfera é um agente (uma skill). As cores são os assuntos. Os agentes <b>transparentes</b> são skills que ainda tens de definir.</p>
+    <div class="verdict ok">① Escolhe uma <b>função</b> à esquerda ou escreve o que queres fazer.<br>② Vê a sequência recomendada a acender-se no espaço.<br>③ Usa <b>＋ Montar caminho</b> para criares as tuas sequências.</div>
+    ${g ? `<div class="verdict miss">💡 A skill que mais rende criar agora: <b>${esc(g.s.name)}</b>. Completa ${g.unlock} função(ões) sozinha.</div>` : ""}
+    <p class="hint">Arrasta para rodar · roda do rato para zoom · clica num agente para ver detalhes.</p>`;
+}
+
+function renderLegend(){
+  $("legend").innerHTML = data.domains.map(d =>
+    `<div class="dom ${ui.hiddenDomains.has(d.id)?"off":""}" data-d="${esc(d.id)}"><i style="background:${d.color};box-shadow:0 0 8px ${d.color}"></i>${esc(d.name)}</div>`).join("");
+}
+
+function renderAll(){ renderKPIs(); renderMissions(); renderPanel(); renderLegend(); }
+
+function selectMission(m){
+  ui.mission = m; ui.skill = null; ui.builder = false; ui.tab = "seq";
+  $("builderBadge").style.display = "none"; $("btnBuild").classList.remove("on");
+  applyFocus(); renderAll();
+  if (m) flyTo(centroid(m.steps), 22 + m.steps.length);
+  document.body.classList.remove("showLeft");
+}
+
+/* Pesquisa por intenção */
+$("ask").addEventListener("input", e => {
+  const q = norm(e.target.value).split(/\W+/).filter(w => w.length > 2);
+  const out = $("askOut");
+  if (!q.length){ out.innerHTML = ""; return; }
+  const scored = data.missions.map(m => {
+    const hay = norm(m.name + " " + (m.kw||"") + " " + m.steps.map(id => S(id)?.name||"").join(" "));
+    return { m, sc: q.reduce((a, w) => a + (hay.includes(w) ? 1 : hay.includes(w.slice(0, 5)) ? .5 : 0), 0) };
+  }).filter(x => x.sc > 0).sort((a,b) => b.sc - a.sc);
+  if (!scored.length){
+    out.innerHTML = `<div class="match">Não encontrei uma função para isto. <b>Monta o caminho</b> e guarda-o: da próxima vez já aparece.</div>`; return;
+  }
+  const best = scored[0].m, r = readiness(best);
+  out.innerHTML = `<div class="match">Recomendo: <b data-m="${esc(best.id)}" style="cursor:pointer;text-decoration:underline">${esc(best.name)}</b>
+    <span style="color:${readyColor(r)}"> · ${Math.round(r*100)}% pronta</span>
+    ${scored.length>1?`<br><span class="hint">Também: ${scored.slice(1,3).map(x=>esc(x.m.name)).join(" · ")}</span>`:""}</div>`;
+  selectMission(best);
+});
+
+/* Delegação de cliques */
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-m],[data-s],[data-d],[data-rm]");
+  if (!t) return;
+  if (t.dataset.rm !== undefined){ ui.seq.splice(+t.dataset.rm, 1); applyFocus(); renderPanel(); e.stopPropagation(); return; }
+  if (t.dataset.m){ selectMission(data.missions.find(m => m.id === t.dataset.m)); return; }
+  if (t.dataset.s){ if (ui.builder) return; ui.skill = t.dataset.s; ui.tab = "seq"; renderPanel(); flyTo(agents.get(t.dataset.s).pos, 10); return; }
+  if (t.dataset.d){ const d = t.dataset.d; ui.hiddenDomains.has(d) ? ui.hiddenDomains.delete(d) : ui.hiddenDomains.add(d); applyFocus(); renderLegend(); }
+});
+$("panel").addEventListener("click", e => {
+  const id = e.target.id;
+  if (id === "tourBtn") startTour(ui.mission.steps);
+  if (id === "copyBtn"){ const txt = ui.mission.name + ":\n" + ui.mission.steps.map((s,i)=>`${i+1}. ${S(s)?.name}${S(s)?.active?"":" (por definir)"}`).join("\n");
+    navigator.clipboard?.writeText(txt).then(() => toast("Sequência copiada"), () => toast("Não foi possível copiar")); }
+  if (id === "markActive"){ S(ui.skill).active = true; save(); const keep = ui.skill; buildWorld(); ui.skill = keep; renderAll(); toast("Skill ativada. O agente ganhou vida ✨"); }
+  if (id === "delM"){ data.missions = data.missions.filter(m => m !== ui.mission); save(); selectMission(null); flyHome(); }
+  if (id === "ghAdd"){
+    const name = $("ghName").value.trim().slice(0,60); if (!name) return;
+    let sid = norm(name).replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"") || "skill"; while (S(sid)) sid += "-2";
+    data.skills.push({ id:sid, name, domain:$("ghDom").value, active:false, in:"", out:"", desc:"Skill identificada como necessária, ainda por definir." });
+    ui.seq.push(sid); save(); buildWorld(); renderAll(); toast("Agente transparente criado");
+  }
+  if (id === "mSave"){
+    const name = $("mName").value.trim().slice(0,60);
+    if (!name || ui.seq.length < 2) return toast("Dá um nome e pelo menos 2 passos");
+    const m = { id:"c"+Date.now().toString(36), name, kw:$("mKw").value.trim().slice(0,200), steps:[...ui.seq], custom:true };
+    data.missions.push(m); save(); ui.seq = []; selectMission(m); toast("Função guardada");
+  }
+  if (id === "mCancel"){ ui.seq = []; toggleBuilder(false); }
+});
+function toggleBuilder(on){
+  ui.builder = on; ui.mission = null; ui.skill = null; ui.tab = "seq";
+  $("builderBadge").style.display = on ? "block" : "none"; $("btnBuild").classList.toggle("on", on);
+  applyFocus(); renderAll(); if (on){ flyHome(); document.body.classList.remove("showLeft"); }
+}
+$("btnBuild").onclick = () => toggleBuilder(!ui.builder);
+$("btnGaps").onclick = () => { ui.tab = "gap"; renderPanel(); document.body.classList.remove("showLeft"); };
+$("tSeq").onclick = () => { ui.tab = "seq"; renderPanel(); };
+$("tGap").onclick = () => { ui.tab = "gap"; renderPanel(); };
+$("btnReset").onclick = () => { ui.mission = null; ui.skill = null; ui.hiddenDomains.clear(); toggleBuilder(false); flyHome(); controls.autoRotate = true; };
+$("mobToggle").onclick = () => document.body.classList.toggle("showLeft");
+$("btnExport").onclick = () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type:"application/json" }));
+  a.download = "catalogo-skills.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+$("btnImport").onclick = () => $("file").click();
+$("file").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  if (f.size > 500_000) return toast("Ficheiro demasiado grande");
+  try { const p = JSON.parse(await f.text()); if (!valid(p)) throw 0; data = p; save(); selectMission(null); buildWorld(); renderAll(); toast("Catálogo importado"); }
+  catch { toast("JSON inválido"); }
+};
+
+/* ───────────────────────── Loop ───────────────────────── */
+const clock = new THREE.Clock();
+function animate(){
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
+  agents.forEach(a => {
+    a.shell.rotation.y += dt * .4; a.shell.rotation.x += dt * .15; a.ring.rotation.z += dt * .6;
+    const s = a.skill.active ? 1 + Math.sin(t*2 + a.phase)*.04 : 1 + Math.sin(t*1.2 + a.phase)*.1;
+    a.core.scale.setScalar(hover === a.skill.id ? 1.35 : s);
+    if (!a.skill.active && a.el.classList.contains("dim") === false) a.shell.material.opacity = .3 + Math.sin(t*1.5 + a.phase)*.2;
+    a.group.position.y = a.pos.y; // posição estável (os voos usam a.pos)
+  });
+  comets.forEach(c => {
+    const n = c.curves.length, u = ((t * .35 + c.offset) % 1) * n, i = Math.floor(u);
+    c.mesh.position.copy(c.curves[Math.min(i, n-1)].getPoint(u - i));
+  });
+  if (fly){
+    fly.t = Math.min(fly.t + dt / 1.2, 1); const k = 1 - Math.pow(1 - fly.t, 3);
+    camera.position.lerpVectors(fly.p0, fly.p1, k); controls.target.lerpVectors(fly.t0, fly.t1, k);
+    if (fly.t >= 1) fly = null;
+  }
+  if (tour && !fly && t > tour.next){
+    if (tour.i >= tour.ids.length){ tour = null; if (ui.mission) flyTo(centroid(ui.mission.steps), 22 + ui.mission.steps.length); }
+    else { const id = tour.ids[tour.i++]; flyTo(agents.get(id).pos, 8); tour.next = t + 2.2; ui.skill = null; highlightStep(tour.i - 1); }
+  }
+  controls.update();
+  composer.render(); labelRenderer.render(scene, camera);
+}
+function highlightStep(i){
+  document.querySelectorAll("#panel .steps li").forEach((li, j) => li.style.outline = j === i ? "1px solid #9fc0ff" : "");
+}
+
+addEventListener("resize", () => {
+  camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); labelRenderer.setSize(innerWidth, innerHeight);
+});
+
+buildWorld(); renderAll(); animate();
+</script>
+</body>
+</html>
