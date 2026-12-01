@@ -6,6 +6,7 @@ metadata:
   dominio: vendas
   entradas: Necessidades do cliente
   saidas: Proposta comercial (.docx)
+  testada_com: "opus"
 ---
 
 # Propostas de consultoria
