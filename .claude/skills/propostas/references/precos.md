@@ -8,7 +8,15 @@
 | **Preço fechado por fase** | Âmbito claro, entregáveis definidos | Um valor por fase (o cálculo em dias pode ficar interno) |
 | **Avença mensal** | Acompanhamento contínuo depois do projeto | Valor mensal × meses, normalmente como **opcional** |
 
-Por omissão, usa a taxa diária de `empresa.md`. Se não existir, pergunta ao utilizador ou deixa `[preencher: taxa diária]`. Não inventes uma taxa.
+Ordem para escolher a taxa diária:
+1. a que o utilizador indicar no pedido;
+2. a de `empresa.md`;
+3. se não houver nenhuma, a **taxa de trabalho por omissão: 600 €/dia (sem IVA)**. É um valor de trabalho para a proposta não sair sem preço, não uma referência de mercado: o utilizador pode alterá-lo aqui.
+
+Quando usares a taxa por omissão, deixa-o à vista:
+- por baixo da tabela de investimento: "Valores estimados com uma taxa de 600 €/dia, a confirmar antes do envio.";
+- na secção Pressupostos: "Taxa diária estimada (600 €/dia), por confirmar.";
+- no resumo final, como o primeiro ponto a confirmar.
 
 Estimar dias: soma as atividades de cada fase e acrescenta 10–15% de margem para coordenação e imprevistos, de forma explícita nos pressupostos ("inclui reuniões de acompanhamento semanais").
 

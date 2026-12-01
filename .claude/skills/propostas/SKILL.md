@@ -26,6 +26,7 @@ Para escrever bem precisas de: **cliente**, **problema/necessidade**, **objetivo
 - Se faltar o cliente ou o problema, pergunta antes de escrever (no máximo 5 perguntas, todas de uma vez).
 - Se faltar o resto, não bloqueies: decide com bom senso e escreve cada decisão na secção **Pressupostos**, para o utilizador as rever.
 - Nunca inventes dados verificáveis do cliente ou da empresa (NIF, moradas, nomes de pessoas, números de clientes). Usa `[preencher: …]` e lista-os no resumo final.
+- **O preço é diferente:** uma proposta sem valores não serve para discutir com o cliente. Se não houver taxa diária (nem no pedido nem em `empresa.md`), calcula com a **taxa de trabalho por omissão** de `references/precos.md` e marca-a como estimativa em três sítios: na nota por baixo da tabela de investimento, nos Pressupostos e no resumo final, como primeira coisa a confirmar.
 
 ## 2. Estruturar a proposta
 
