@@ -11,9 +11,10 @@ Usa Decimal para não haver erros de arredondamento; os opcionais nunca entram n
 """
 import json
 import sys
-from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+from decimal import ROUND_HALF_UP, Decimal, DecimalException
 
 CENT = Decimal("0.01")
+MAXIMO = Decimal("1000000000")  # 1 000 000 000: acima disto é quase certamente um erro
 
 
 def euros(v: Decimal) -> str:
@@ -29,13 +30,22 @@ def euros(v: Decimal) -> str:
 
 
 def num(v, campo: str) -> Decimal:
+    if isinstance(v, bool):
+        sys.exit(f"Erro: '{campo}' tem de ser um número (recebido: {v!r})")
     try:
         d = Decimal(str(v))
-    except (InvalidOperation, ValueError):
+    except (DecimalException, ValueError):
         sys.exit(f"Erro: '{campo}' tem de ser um número (recebido: {v!r})")
-    if d < 0:
-        sys.exit(f"Erro: '{campo}' não pode ser negativo")
+    if not d.is_finite():
+        sys.exit(f"Erro: '{campo}' tem de ser um número finito")
+    if d < 0 or d > MAXIMO:
+        sys.exit(f"Erro: '{campo}' tem de estar entre 0 e {MAXIMO}")
     return d
+
+
+def celula(t) -> str:
+    """Texto seguro numa célula Markdown: uma linha, sem quebrar a tabela."""
+    return " ".join(str(t).split()).replace("|", "\\|")
 
 
 def qtd(d: Decimal) -> str:
@@ -44,13 +54,17 @@ def qtd(d: Decimal) -> str:
 
 def tabela(linhas, titulo):
     out, soma = [f"| {titulo} | Quantidade | Preço unitário | Valor |", "|---|---:|---:|---:|"], Decimal(0)
+    if not isinstance(linhas, list):
+        sys.exit(f"Erro: '{titulo}' tem de ser uma lista de linhas")
     for i, l in enumerate(linhas, 1):
+        if not isinstance(l, dict):
+            sys.exit(f"Erro: a linha {i} tem de ser um objeto com descricao, quantidade, unidade e preco_unitario")
         q = num(l.get("quantidade"), f"linha {i}: quantidade")
         p = num(l.get("preco_unitario"), f"linha {i}: preco_unitario")
         valor = (q * p).quantize(CENT, ROUND_HALF_UP)
         soma += valor
-        unidade = l.get("unidade", "")
-        out.append(f"| {l.get('descricao', f'Linha {i}')} | {qtd(q)} {unidade} | {euros(p)} | {euros(valor)} |")
+        unidade = celula(l.get("unidade", ""))
+        out.append(f"| {celula(l.get('descricao', f'Linha {i}'))} | {qtd(q)} {unidade} | {euros(p)} | {euros(valor)} |")
     return out, soma
 
 
@@ -59,6 +73,8 @@ def main():
         dados = json.load(sys.stdin)
     except json.JSONDecodeError as e:
         sys.exit(f"Erro: JSON inválido ({e})")
+    if not isinstance(dados, dict):
+        sys.exit("Erro: o JSON tem de ser um objeto com 'linhas'")
     linhas = dados.get("linhas") or []
     if not linhas:
         sys.exit("Erro: indica pelo menos uma linha em 'linhas'")

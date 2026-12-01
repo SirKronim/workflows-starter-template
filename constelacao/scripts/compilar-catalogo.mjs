@@ -113,13 +113,24 @@ for (const d of await listar(pastaSkills, true)) {
 	const dirSkill = join(pastaSkills, d);
 	let fm, texto;
 	try { texto = await readFile(join(dirSkill, "SKILL.md"), "utf8"); fm = lerFrontmatter(texto, f); }
-	catch (e) { erros.push(e.code === "ENOENT" ? `${f}: não existe (cada pasta em skills/ precisa de um SKILL.md)` : e.message); continue; }
+	// Uma skill mal formada não bloqueia o catálogo: fica de fora, com aviso (o Claude Code pode carregá-la na mesma)
+	catch (e) { avisos.push(`${f}: ignorada (${e.code === "ENOENT" ? "falta o SKILL.md" : e.message})`); continue; }
 	const meta = fm.metadata ?? {};
-	// Regras oficiais das Agent Skills: erros bloqueiam o catálogo, avisos aparecem no mapa
+	// Opção para ficar fora do mapa (ex.: skills de terceiros): metadata.constelacao: false
+	if (meta.constelacao === false || meta.constelacao === "false") continue;
+	// Regras oficiais das Agent Skills: avisos aparecem no mapa; erros bloqueiam só nos orquestradores
 	const corpo = texto.replace(/^---[\s\S]*?\n---/, "");
 	const v = validarSkill({ fm, corpo, pasta: d, existe: (c) => existsSync(join(dirSkill, c)) });
-	for (const e of v.erros) erros.push(`${f}: ${e}`);
 	for (const a of v.avisos) avisos.push(`${f}: ${a}`);
+	if (meta.tipo !== "funcao" && v.erros.length) {
+		for (const e of v.erros) avisos.push(`${f}: ignorada: ${e}`);
+		continue;
+	}
+	for (const e of v.erros) erros.push(`${f}: ${e}`);
+	if (meta.tipo !== "funcao" && meta.dominio !== undefined && !domIds.has(meta.dominio)) {
+		avisos.push(`${f}: assunto "${meta.dominio}" não existe; usado "${domOmissao}"`);
+		meta.dominio = domOmissao;
+	}
 	if (meta.tipo === "funcao") {
 		if (typeof meta.funcao !== "string" || !meta.funcao) erros.push(`${f}: orquestrador sem metadata.funcao`);
 		else if (Object.hasOwn(orquestradores, meta.funcao)) erros.push(`${f}: a função "${meta.funcao}" já tem orquestrador (${orquestradores[meta.funcao]})`);

@@ -1,4 +1,20 @@
-<!-- fingerprint: 1afe14c7bf3cbe2b date: 2026-12-01 -->
+<!-- fingerprint: 49774e13c02cda33 date: 2026-12-01 -->
+# Auditoria de arranque: 2026-12-01 (skills em `.claude/skills`; skill `propostas`)
+
+> Subagente `workers-security-reviewer`. **0 críticos, 0 altos, 1 médio, 3 baixos e 3 informativos.** A skill `propostas` não tem instruções perigosas nem exfiltração. Worker e Access não mudaram.
+
+| # | Gravidade | Problema | Estado |
+|---|---|---|---|
+| 1 | Média | A impressão digital da auditoria não cobre `.claude/skills`, `.claude/agents`, `constelacao.yaml` e `skills-instaladas.json`, por isso uma skill alterada não dispara auditoria | **Por decidir pelo utilizador** (mexe nos hooks) |
+| 2 | Baixa | Todas as skills de `.claude/skills` entram no catálogo publicado (risco aceite: o utilizador quer as skills aí; o catálogo está atrás do Access e só tem metadados) | **Mitigado**: `metadata.constelacao: false` deixa uma skill fora do mapa |
+| 3 | Baixa | Uma skill mal formada bloqueava a geração do catálogo | **Corrigido**: fica de fora com aviso; só os orquestradores bloqueiam |
+| 4 | Baixa | `calcular_investimento.py` dava traceback com NaN, Infinity, valores enormes ou tipos errados | **Corrigido**: valida números finitos entre 0 e 10^9, tipos e booleanos |
+| 5 | Info | A descrição podia partir a tabela Markdown | **Corrigido**: `celula()` (uma linha, `\|` escapado) |
+| 6 | Info | Dados da empresa em `references/empresa.md` ficam no git quando preenchidos | **Por decidir pelo utilizador** |
+| 7 | Info | Avaliações contadas a dobrar se existirem os dois formatos | **Corrigido**: conta o maior, não a soma |
+
+---
+
 # Auditoria incremental: 2026-12-01 (`constelacao/`: funções executáveis / orquestradores)
 
 > Subagente `workers-security-reviewer`. **0 críticos, 0 altos.** Os 2 médios, 2 baixos e 2 informativos foram corrigidos e têm testes. Não há XSS nem regressões.

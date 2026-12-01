@@ -55,7 +55,8 @@ test("avaliações, modelos e maturidade", () => {
 	assert.equal(contarAvaliacoes(undefined, ["a.json", "b.md", "nota.txt", "evals.json"]), 2);
 	// formato atual: pastas por caso (+ entradas antigas, se existirem)
 	assert.equal(contarAvaliacoes(undefined, [], ["caso-a", "caso-b", "caso-c"]), 3);
-	assert.equal(contarAvaliacoes({ evals: [{}] }, [], ["caso-a", "caso-b"]), 3);
+	assert.equal(contarAvaliacoes({ evals: [{}] }, [], ["caso-a", "caso-b"]), 2);
+	assert.equal(contarAvaliacoes({ evals: [{}, {}, {}] }, [], ["caso-a"]), 3);
 	assert.deepEqual(modelosTestados("Haiku, Sonnet 5.5, opus"), ["haiku", "sonnet", "opus"]);
 	assert.deepEqual(modelosTestados(["sonnet"]), ["sonnet"]);
 	assert.equal(maturidade({ ativa: false, avaliacoes: 9, modelos: [] }), 0);

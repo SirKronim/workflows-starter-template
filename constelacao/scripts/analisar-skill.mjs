@@ -83,7 +83,8 @@ export function contarAvaliacoes(evalsJson, ficheirosEvals, pastasCaso = []) {
 	} else if (!pastasCaso.length) {
 		antigo = (ficheirosEvals ?? []).filter((f) => /\.(json|md|ya?ml)$/i.test(f) && f !== "evals.json").length;
 	}
-	return pastasCaso.length + antigo;
+	// Com os dois formatos, o mesmo teste pode estar nos dois: conta o maior, não a soma
+	return Math.max(pastasCaso.length, antigo);
 }
 
 /** Modelos declarados em metadata.testada_com ("haiku, sonnet, opus" ou lista). */
