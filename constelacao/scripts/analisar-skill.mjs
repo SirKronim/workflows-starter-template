@@ -70,13 +70,20 @@ export function validarSkill({ fm, corpo, pasta, existe }) {
 	return { erros, avisos };
 }
 
-/** Número de avaliações: entradas em evals/evals.json (formato do skill-creator) ou ficheiros em evals/. */
-export function contarAvaliacoes(evalsJson, ficheirosEvals) {
+/**
+ * Número de avaliações, nos formatos do skill-creator:
+ * - atual: uma pasta por caso em evals/<caso>/ (com case.yaml): `pastasCaso`
+ * - antigo: entradas em evals/evals.json; ou, sem nenhum dos dois, ficheiros soltos em evals/
+ */
+export function contarAvaliacoes(evalsJson, ficheirosEvals, pastasCaso = []) {
+	let antigo = 0;
 	if (evalsJson !== undefined) {
 		const v = Array.isArray(evalsJson) ? evalsJson : evalsJson?.evals;
-		if (Array.isArray(v)) return v.length;
+		if (Array.isArray(v)) antigo = v.length;
+	} else if (!pastasCaso.length) {
+		antigo = (ficheirosEvals ?? []).filter((f) => /\.(json|md|ya?ml)$/i.test(f) && f !== "evals.json").length;
 	}
-	return (ficheirosEvals ?? []).filter((f) => /\.(json|md|ya?ml)$/i.test(f) && f !== "evals.json").length;
+	return pastasCaso.length + antigo;
 }
 
 /** Modelos declarados em metadata.testada_com ("haiku, sonnet, opus" ou lista). */

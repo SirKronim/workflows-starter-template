@@ -6,6 +6,7 @@
  * Uso: npm run sync:instaladas [-- <pasta> ...]
  */
 import { readdir, readFile, stat, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { lerFrontmatter, resumir } from "./frontmatter.mjs";
@@ -33,8 +34,13 @@ async function avaliacoes(pasta) {
 		if ((await stat(f)).size <= 1_000_000) json = JSON.parse(await readFile(f, "utf8")); // só se usa a contagem
 	} catch { /* sem evals.json */ }
 	let ficheiros = [];
-	try { ficheiros = await readdir(join(pasta, "evals")); } catch { /* sem pasta evals */ }
-	return contarAvaliacoes(json, ficheiros);
+	let casos = [];
+	try {
+		const e = await readdir(join(pasta, "evals"), { withFileTypes: true });
+		ficheiros = e.filter((x) => x.isFile()).map((x) => x.name);
+		casos = e.filter((x) => x.isDirectory() && existsSync(join(pasta, "evals", x.name, "case.yaml"))).map((x) => x.name);
+	} catch { /* sem pasta evals */ }
+	return contarAvaliacoes(json, ficheiros, casos);
 }
 
 const encontradas = new Map();

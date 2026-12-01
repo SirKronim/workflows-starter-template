@@ -487,7 +487,7 @@ function conteudoPainel(): string {
 			<div class="verdict ${s.ativa ? "ok" : "miss"}"><b>Entradas:</b> ${esc(s.entradas || "—")}<br><b>Saídas:</b> ${esc(s.saidas || "—")}<br><span class="hint">id: ${esc(s.id)}</span></div>
 			${s.ativa ? blocoQualidade(s) : ""}
 			${s.ativa ? "" : `<div class="verdict miss">Bloqueia <b>${fs.length}</b> função(ões)${lac?.desbloqueia ? ` e completa <b>${lac.desbloqueia}</b> sozinha` : ""}.
-				<br>Para a ativar: guarda o esqueleto em <code>constelacao/skills/${esc(s.id)}/SKILL.md</code>, completa-o (de preferência com a skill <b>skill-creator</b>) e volta a publicar.</div>
+				<br>Para a ativar: guarda o esqueleto em <code>.claude/skills/${esc(s.id)}/SKILL.md</code>, completa-o (de preferência com a skill <b>skill-creator</b>) e volta a publicar.</div>
 				<button class="pri full" id="dlSkill">⤓ Esqueleto SKILL.md</button>
 				<button class="full" id="cpPrompt">Copiar pedido para o skill-creator</button>
 				${s.origem === "pedido" ? '<button class="full" id="rmPedido">Apagar este pedido</button>' : ""}`}
@@ -792,13 +792,13 @@ $("panel").addEventListener("click", (e) => {
 		case "dlSkill": {
 			if (!s) break;
 			descarregar(esqueleto(s));
-			toast(`Guarda em constelacao/skills/${s.id}/SKILL.md`);
+			toast(`Guarda em .claude/skills/${s.id}/SKILL.md`);
 			break;
 		}
 		case "cpPrompt": {
 			if (!s) break;
 			const fs = cat.funcoes.filter((f) => f.passos.includes(s.id)).map((f) => f.nome).join("; ");
-			const txt = `Usa a skill skill-creator para criar a skill "${s.id}" (${s.nome}) em constelacao/skills/${s.id}/SKILL.md, ` +
+			const txt = `Usa a skill skill-creator para criar a skill "${s.id}" (${s.nome}) em .claude/skills/${s.id}/SKILL.md, ` +
 				`com metadata dominio: ${s.dominio}. Objetivo: ${s.descricao}. Recebe: ${s.entradas || "?"}. Entrega: ${s.saidas || "?"}. ` +
 				`É usada nas funções: ${fs || "nenhuma ainda"}. No fim corre npm run catalogo.`;
 			navigator.clipboard?.writeText(txt).then(() => toast("Pedido copiado: cola-o no Claude Code"), () => toast("Não foi possível copiar", true));

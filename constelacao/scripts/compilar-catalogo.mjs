@@ -1,6 +1,6 @@
 /**
  * Compila o catálogo da constelação a partir das skills REAIS:
- *   - constelacao/skills/<id>/SKILL.md   → origem "propria"
+ *   - .claude/skills/<id>/SKILL.md (raiz) → origem "propria" (as tuas skills, carregadas pelo Claude Code)
  *   - .claude/agents/*.md                → origem "agente"
  *   - skills-instaladas.json             → origem "instalada"
  *   - constelacao.yaml (em_falta)        → origem "em-falta" (agentes transparentes)
@@ -101,11 +101,11 @@ for (const f of await listar(pastaAgentes)) {
 	} catch (e) { erros.push(e.message); }
 }
 
-// 3. As tuas skills: constelacao/skills/<id>/ e .claude/skills/<id>/ do projeto (esta é carregada pelo
-//    Claude Code). Pastas começadas por _ ou . são ignoradas. Skills com metadata.tipo = "funcao" são
-//    orquestradores: tornam a função executável e não aparecem como agentes.
+// 3. As tuas skills: .claude/skills/<id>/ na raiz do repositório, a pasta que o Claude Code carrega.
+//    Pastas começadas por _ ou . são ignoradas. Skills com metadata.tipo = "funcao" são orquestradores:
+//    tornam a função executável e não aparecem como agentes.
 const orquestradores = Object.create(null); // sem protótipo: "constructor" não é especial
-const origensProprias = [["skills", join(RAIZ, "skills")], [".claude/skills", join(RAIZ, "..", ".claude", "skills")]];
+const origensProprias = [[".claude/skills", join(RAIZ, "..", ".claude", "skills")]];
 for (const [rotulo, pastaSkills] of origensProprias)
 for (const d of await listar(pastaSkills, true)) {
 	if (d.startsWith("_") || d.startsWith(".")) continue;
@@ -115,8 +115,6 @@ for (const d of await listar(pastaSkills, true)) {
 	try { texto = await readFile(join(dirSkill, "SKILL.md"), "utf8"); fm = lerFrontmatter(texto, f); }
 	catch (e) { erros.push(e.code === "ENOENT" ? `${f}: não existe (cada pasta em skills/ precisa de um SKILL.md)` : e.message); continue; }
 	const meta = fm.metadata ?? {};
-	// De .claude/skills só entram orquestradores: as outras skills do projeto ficam fora do catálogo publicado
-	if (rotulo === ".claude/skills" && meta.tipo !== "funcao") continue;
 	// Regras oficiais das Agent Skills: erros bloqueiam o catálogo, avisos aparecem no mapa
 	const corpo = texto.replace(/^---[\s\S]*?\n---/, "");
 	const v = validarSkill({ fm, corpo, pasta: d, existe: (c) => existsSync(join(dirSkill, c)) });
@@ -130,7 +128,8 @@ for (const d of await listar(pastaSkills, true)) {
 	}
 	let evalsJson;
 	evalsJson = await lerJsonPequeno(join(dirSkill, "evals", "evals.json"));
-	const evals = contarAvaliacoes(evalsJson, await listar(join(dirSkill, "evals")));
+	const casos = (await listar(join(dirSkill, "evals"), true)).filter((c) => existsSync(join(dirSkill, "evals", c, "case.yaml")));
+	const evals = contarAvaliacoes(evalsJson, await listar(join(dirSkill, "evals")), casos);
 	registar({
 		...qualidade(String(fm.name), { tokens: custoTokens(fm, texto), avaliacoes: evals, modelos: modelosTestados(meta.testada_com), avisos: v.avisos }),
 		id: String(fm.name), ativa: true, origem: "propria",

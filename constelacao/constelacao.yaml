@@ -2,13 +2,13 @@
 # Constelação de Skills: a "planta" do teu sistema de agentes.
 #
 # As skills ATIVAS não se declaram aqui: são descobertas automaticamente em
-#   1. constelacao/skills/<id>/SKILL.md       (as tuas skills)
+#   1. .claude/skills/<id>/SKILL.md (raiz)    (as tuas skills, carregadas pelo Claude Code)
 #   2. .claude/agents/*.md                    (subagentes do projeto)
 #   3. skills-instaladas.json                 (npm run sync:instaladas)
 #
 # Aqui defines: os assuntos, onde encaixam as skills instaladas, as skills que
 # AINDA NÃO EXISTEM (agentes transparentes) e as funções (sequências).
-# Quando criares skills/<id>/SKILL.md com o mesmo id de uma skill em falta,
+# Quando criares .claude/skills/<id>/SKILL.md com o mesmo id de uma skill em falta,
 # ela passa automaticamente a ativa. Depois podes apagá-la de "em_falta".
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -50,7 +50,6 @@ em_falta:
   prospecao:               { titulo: "Prospeção", dominio: vendas, entradas: "Lista de alvos", saidas: "Contactos abordados", descricao: "Primeiro contacto personalizado com potenciais clientes." }
   qualificacao-leads:      { titulo: "Qualificação de leads", dominio: vendas, entradas: "Contactos", saidas: "Leads com pontuação", descricao: "Classifica leads por orçamento, autoridade, necessidade e prazo." }
   agendar-reunioes:        { titulo: "Agendar reuniões", dominio: vendas, entradas: "Lead interessado", saidas: "Reunião marcada", descricao: "Propõe horários e prepara a agenda da reunião." }
-  propostas:               { titulo: "Propostas", dominio: vendas, entradas: "Necessidades do cliente", saidas: "Proposta comercial", descricao: "Estrutura a proposta: problema, solução, preço e prazos." }
   negociacao:              { titulo: "Negociação", dominio: vendas, entradas: "Proposta e objeções", saidas: "Condições acordadas", descricao: "Prepara argumentos, concessões e limites." }
   contratos:               { titulo: "Contratos", dominio: ops, entradas: "Condições acordadas", saidas: "Contrato pronto a assinar", descricao: "Minutas, cláusulas e revisão." }
   onboarding-cliente:      { titulo: "Onboarding de cliente", dominio: clientes, entradas: "Contrato assinado", saidas: "Cliente ativo", descricao: "Boas-vindas, recolha de dados e arranque do serviço." }

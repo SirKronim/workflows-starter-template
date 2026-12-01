@@ -33,7 +33,7 @@ Os orquestradores gerados cumprem as regras oficiais (testado para todas as fun�
 
 ## Qualidade: regras oficiais das Agent Skills
 
-`npm run catalogo` valida cada `skills/<id>/SKILL.md` (`scripts/analisar-skill.mjs`):
+`npm run catalogo` valida cada `.claude/skills/<id>/SKILL.md` (`scripts/analisar-skill.mjs`):
 
 | Regra | Se falhar |
 |---|---|
@@ -43,21 +43,21 @@ Os orquestradores gerados cumprem as regras oficiais (testado para todas as fun�
 | SKILL.md com menos de 500 linhas, menos de ~5k tokens ao ativar | aviso |
 | Referências existem, estão a um só nível e usam `/` | aviso |
 
-**Maturidade medida, não declarada:** avaliações em `skills/<id>/evals/evals.json` (formato do skill-creator) ou ficheiros em `evals/`, mais os modelos testados em `metadata.testada_com: "haiku, sonnet, opus"`. As skills oficiais da Anthropic estão marcadas com `oficial: true` em `constelacao.yaml`. Os tokens são uma estimativa (~4 caracteres por token).
+**Maturidade medida, não declarada:** avaliações em `.claude/skills/<id>/evals/evals.json` (formato do skill-creator) ou ficheiros em `evals/`, mais os modelos testados em `metadata.testada_com: "haiku, sonnet, opus"`. As skills oficiais da Anthropic estão marcadas com `oficial: true` em `constelacao.yaml`. Os tokens são uma estimativa (~4 caracteres por token).
 
 ## Como as skills entram no mapa
 
 | Origem | Onde vive | Estado no mapa |
 |---|---|---|
-| As tuas skills | `skills/<id>/SKILL.md` e `../.claude/skills/<id>/SKILL.md` | ativa |
+| As tuas skills (e os orquestradores ▶) | `.claude/skills/<id>/SKILL.md` na raiz do repositório: a pasta que o Claude Code carrega | ativa |
 | Subagentes do projeto | `../.claude/agents/*.md` | ativa |
 | Skills instaladas no Claude | `skills-instaladas.json` (`npm run sync:instaladas`) | ativa |
 | Skills por criar | `em_falta` em `constelacao.yaml` | transparente |
 | Skills identificadas na app | D1 (`pedidos`) | transparente |
 
-**Para ativar uma skill em falta:** no mapa, abre o agente transparente e carrega em **⤓ Esqueleto SKILL.md**, ou copia o pedido para o `skill-creator`. Guarda o ficheiro em `skills/<id>/SKILL.md`, completa-o e corre `npm run catalogo` (ou publica). O agente ganha cor sozinho, e um pedido feito na app com o mesmo id passa a ativo automaticamente.
+**Para ativar uma skill em falta:** no mapa, abre o agente transparente e carrega em **⤓ Esqueleto SKILL.md**, ou copia o pedido para o `skill-creator`. Guarda o ficheiro em `.claude/skills/<id>/SKILL.md` (raiz do repositório), completa-o e corre `npm run catalogo` (ou publica). O agente ganha cor sozinho, e um pedido feito na app com o mesmo id passa a ativo automaticamente.
 
-O formato é o das Agent Skills: a mesma pasta funciona como skill no Claude Code (`~/.claude/skills/`) ou no claude.ai. O bloco `metadata` (assunto, entradas, saídas) só é usado aqui.
+Como vivem em `.claude/skills/`, **cada skill que criares fica logo utilizável pelo Claude Code neste projeto**. O modelo está em `modelos/SKILL.md`, fora dessa pasta para não ser carregado. O bloco `metadata` (assunto, entradas, saídas) só é usado aqui.
 
 ## Comandos (dentro de `constelacao/`)
 

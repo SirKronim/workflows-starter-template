@@ -10,7 +10,7 @@ export interface Dominio {
 
 /**
  * De onde vem a skill:
- * - propria: SKILL.md em constelacao/skills/
+ * - propria: SKILL.md em .claude/skills/ (raiz do repositório)
  * - agente: subagente em .claude/agents/
  * - instalada: skill instalada no Claude (skills-instaladas.json)
  * - em-falta: declarada em constelacao.yaml, ainda sem SKILL.md

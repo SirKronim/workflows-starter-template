@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: notas-reuniao-dashboard-vendas
+expected_outcome: |
+  Uma proposta em Word para a Distribuidora Lis, com o problema descrito nas palavras do cliente, fases, âmbito incluído e não incluído, calendário de cerca de 6 semanas e investimento sem IVA perto dos 10 000 €, com IVA 23% à parte e total correto.

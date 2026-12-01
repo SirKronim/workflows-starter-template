@@ -3,11 +3,11 @@
 Subprojeto independente (tem o seu próprio `package.json`; os comandos correm dentro de `constelacao/`). Ver `README.md`.
 
 ## Regras
-- **Fonte da verdade:** skills ativas = ficheiros reais (`skills/*/SKILL.md`, `../.claude/agents/*.md`, `skills-instaladas.json`). Nunca marcar uma skill como ativa no YAML nem na D1.
-- Ao criar uma skill: `skills/<id>/SKILL.md` com `name` = nome da pasta, `metadata.dominio` existente; depois `npm run catalogo` (falha com mensagens claras se algo estiver errado). Preferir a skill `skill-creator`.
+- **Fonte da verdade:** skills ativas = ficheiros reais (`../.claude/skills/*/SKILL.md`, `../.claude/agents/*.md`, `skills-instaladas.json`). Nunca marcar uma skill como ativa no YAML nem na D1.
+- Ao criar uma skill: `../.claude/skills/<id>/SKILL.md` (raiz do repo, onde o Claude Code a carrega; modelo em `modelos/SKILL.md`) com `name` = nome da pasta, `metadata.dominio` existente; depois `npm run catalogo` (falha com mensagens claras se algo estiver errado). Preferir a skill `skill-creator`.
 - `worker/catalogo.gerado.json` e `public/app.js` são **gerados** (gitignored). Não editar.
 - `shared/tipos.ts` é usado pelo Worker e pelo frontend: cálculos de prontidão, maturidade e orçamento só aí.
-- Orquestradores (funções executáveis): `shared/orquestrador.ts`, testado em `test/orquestrador.test.ts` contra o validador oficial. O compilador lê também `../.claude/skills/`; skills com `metadata.tipo: funcao` não são agentes, marcam a função como `executavel`.
+- Orquestradores (funções executáveis): `shared/orquestrador.ts`, testado em `test/orquestrador.test.ts` contra o validador oficial. Skills com `metadata.tipo: funcao` não são agentes, marcam a função como `executavel`.
 - Regras de qualidade das skills: `scripts/analisar-skill.mjs` (testes em `scripts/analisar-skill.test.mjs`, `node --test`). Maturidade é **medida** (evals + `metadata.testada_com`); só `oficial: true` no YAML a declara.
 - Após mudar `wrangler.jsonc`: `npm run cf-typegen`. Nova tabela/coluna: nova migração em `migrations/`.
 - Versões exatas (sem `^`/`~`). `.npmrc` tem `legacy-peer-deps=true` (necessário para `@cloudflare/vitest-pool-workers`).

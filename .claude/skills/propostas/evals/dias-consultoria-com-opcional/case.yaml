@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: dias-consultoria-com-opcional
+expected_outcome: |
+  Proposta com 12 dias a 650 € = 7 800,00 € sem IVA, IVA 1 794,00 €, total 9 594,00 €; o acompanhamento mensal (2 400,00 €) aparece como opcional, fora do total; pagamento 50/50.

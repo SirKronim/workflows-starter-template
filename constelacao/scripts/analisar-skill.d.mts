@@ -8,6 +8,6 @@ export function validarSkill(s: {
 	pasta: string;
 	existe: (caminho: string) => boolean;
 }): { erros: string[]; avisos: string[] };
-export function contarAvaliacoes(evalsJson: unknown, ficheiros?: string[]): number;
+export function contarAvaliacoes(evalsJson: unknown, ficheiros?: string[], pastasCaso?: string[]): number;
 export function modelosTestados(v: unknown): string[];
 export function maturidade(s: { ativa: boolean; avaliacoes: number; modelos: string[] }): 0 | 1 | 2 | 3;
