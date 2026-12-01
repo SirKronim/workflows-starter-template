@@ -78,7 +78,7 @@ O hook `.claude/hooks/pre-deploy-gate.sh` interceta `wrangler deploy`, `wrangler
 
 **Regra do utilizador:** no início de cada sessão nova, audita a segurança **só se o código mudou** desde a última auditoria.
 
-- O hook `SessionStart` (`.claude/hooks/session-start-audit.sh`) calcula a impressão digital do código relevante (`.claude/hooks/audit-fingerprint.sh`: `worker/`, `src/`, `wrangler.jsonc`, `index.html`, `package.json`, `package-lock.json` e o código de `constelacao/`, incluindo alterações não commitadas e ficheiros novos). Compara-a com a primeira linha de `.claude/last-security-audit.md`.
+- O hook `SessionStart` (`.claude/hooks/session-start-audit.sh`) calcula a impressão digital do código relevante (`.claude/hooks/audit-fingerprint.sh`: `worker/`, `src/`, `wrangler.jsonc`, `index.html`, `package.json`, `package-lock.json`, o código de `constelacao/` e as skills e agentes em `.claude/skills/` e `.claude/agents/`, incluindo alterações não commitadas e ficheiros novos). Compara-a com a primeira linha de `.claude/last-security-audit.md`.
 - **Igual**: não auditar. Dizer ao utilizador numa frase e seguir para o pedido.
 - **Diferente ou sem relatório**: antes de qualquer outra tarefa, correr o subagente `workers-security-reviewer` e mostrar o resumo (tabela por gravidade). Depois gravar o relatório completo em `.claude/last-security-audit.md` com a primeira linha `<!-- fingerprint: <hash> date: AAAA-MM-DD -->` e incluí-lo no próximo commit.
 - O hook dá a instrução exata, com o hash a usar. Se o utilizador pedir para saltar, respeitar e não atualizar o ficheiro.

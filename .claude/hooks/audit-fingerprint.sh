@@ -7,7 +7,9 @@ cd "${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel)}"
 
 paths=(worker src wrangler.jsonc index.html package.json package-lock.json
   constelacao/worker constelacao/src constelacao/shared constelacao/public constelacao/scripts
-  constelacao/migrations constelacao/wrangler.jsonc constelacao/package.json constelacao/package-lock.json)
+  constelacao/migrations constelacao/wrangler.jsonc constelacao/package.json constelacao/package-lock.json
+  constelacao/constelacao.yaml constelacao/skills-instaladas.json
+  .claude/skills .claude/agents)
 
 git ls-files -z --cached --others --exclude-standard -- "${paths[@]}" \
   | sort -z \
