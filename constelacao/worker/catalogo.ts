@@ -46,9 +46,10 @@ export async function catalogoCompleto(db: D1Database): Promise<Catalogo> {
 				skills.set(id, { id, nome: id, dominio: omissao, ativa: false, origem: "em-falta", descricao: "Já não está no catálogo.", entradas: "", saidas: "", ...SEM_QUALIDADE, modelos: [], avisos: [] });
 			}
 		}
-		funcoes.push({ id: f.id, nome: f.nome, palavras: f.palavras, passos, personalizada: true });
+		funcoes.push({ id: f.id, nome: f.nome, palavras: f.palavras, passos, personalizada: true, executavel: CATALOGO_BASE.orquestradores?.[f.id] ?? null });
 	}
 
+	// orquestradores não sai na resposta: já está aplicado em cada função (executavel)
 	return { geradoEm: CATALOGO_BASE.geradoEm, dominios: CATALOGO_BASE.dominios, skills: [...skills.values()], funcoes };
 }
 
@@ -67,6 +68,6 @@ export async function fotografar(db: D1Database, hoje = new Date()): Promise<voi
 
 /** id em kebab-case a partir de um nome ("Análise de concorrência" → "analise-de-concorrencia"). */
 export function idDeNome(nome: string): string {
-	const s = nome.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 56).replace(/-+$/, "");
+	const s = nome.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 56).replace(/-+$/, "");
 	return s || "skill";
 }

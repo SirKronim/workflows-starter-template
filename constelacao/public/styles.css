@@ -203,3 +203,8 @@ footer{position:fixed;left:16px;right:16px;bottom:14px;display:flex;gap:6px;flex
 .gap.aval{border-color:rgba(122,162,255,.35)}
 .gap.aval:hover{background:rgba(122,162,255,.06)}
 .label .lv{color:#c7d6ff;letter-spacing:1px}
+
+/* Funções executáveis */
+.exe{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;margin-right:6px;font-size:8px;
+  background:var(--ok);color:#052016;vertical-align:1px}
+.exe-box code{font-size:11.5px;color:#c7d6ff}

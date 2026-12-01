@@ -49,6 +49,8 @@ export interface Funcao {
 	palavras: string;
 	passos: string[];
 	personalizada: boolean;
+	/** id da skill orquestradora instalada (metadata.funcao), se a função já for executável */
+	executavel: string | null;
 }
 
 export interface Catalogo {
@@ -56,6 +58,8 @@ export interface Catalogo {
 	dominios: Dominio[];
 	skills: Skill[];
 	funcoes: Funcao[];
+	/** id da função → id da skill orquestradora (inclui funções criadas na app) */
+	orquestradores?: Record<string, string>;
 }
 
 export interface PontoHistorico {

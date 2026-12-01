@@ -143,6 +143,13 @@ describe("escritas", () => {
 		expect((await escrever("/api/funcoes", { nome: "", passos: ["deep-research", "pdf"] })).status).toBe(400);
 	});
 
+	it("recusa caracteres invisíveis ou de formatação (bidi, tags, zero-width) nos nomes", async () => {
+		for (const nome of ["Fecho\u{E0049}\u{E0047} mensal", "Fecho \u202Emensal", "Fecho\u200Bmensal"]) {
+			expect((await escrever("/api/funcoes", { nome, passos: ["deep-research", "pdf"] })).status).toBe(400);
+		}
+		expect((await escrever("/api/pedidos", { nome: "Skill\u2066x", dominio: "vendas" })).status).toBe(400);
+	});
+
 	it("limpa caracteres de controlo nos nomes", async () => {
 		const r = await escrever("/api/funcoes", { nome: "Linha\u0000um\nlinha dois", passos: ["deep-research", "pdf"] });
 		const { id } = (await r.json()) as { id: string };

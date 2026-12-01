@@ -14,12 +14,13 @@ import {
 	type Catalogo, type Dominio, type Funcao, type Origem, type PontoHistorico, type RespostaCatalogo, type Skill,
 	NIVEIS, orcamentoContexto, porAvaliar, prontidao, rankingLacunas, resumo,
 } from "../shared/tipos";
+import { gerarOrquestrador } from "../shared/orquestrador";
 
 /* ───────────────────────── utilitários ───────────────────────── */
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const esc = (s: unknown) =>
 	String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c);
-const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const COR_RE = /^#[0-9a-f]{6}$/i;
 const pct = (r: number) => `${Math.round(r * 100)}%`;
 const classeR = (r: number) => (r === 1 ? "r-ok" : r >= 0.6 ? "r-mid" : "r-low");
@@ -421,7 +422,7 @@ function listaFuncoes() {
 	el.innerHTML = cat.funcoes.map((f) => {
 		const r = prontidao(f, porId);
 		return `<div class="mission ${ui.funcao?.id === f.id ? "active" : ""}" data-m="${esc(f.id)}">
-			<div class="t"><span>${esc(f.nome)}${f.personalizada ? '<span class="meu">criada na app</span>' : ""}</span><em class="${classeR(r)}">${pct(r)}</em></div>
+			<div class="t"><span>${f.executavel ? '<span class="exe" title="Executável: tem skill orquestradora">▶</span>' : ""}${esc(f.nome)}${f.personalizada ? '<span class="meu">criada na app</span>' : ""}</span><em class="${classeR(r)}">${pct(r)}</em></div>
 			<div class="chips">${f.passos.map((id) => { const s = S(id); return `<i class="chip ${s?.ativa ? "" : "ghost"}" data-cor="${esc(corDe(s?.dominio))}"></i>`; }).join("")}</div>
 			<div class="bar"><i data-w="${r * 100}" data-cor="${corR(r)}"></i></div></div>`;
 	}).join("") || '<p class="hint">Ainda não há funções.</p>';
@@ -502,6 +503,7 @@ function conteudoPainel(): string {
 				: "Todas as skills existem. Esta função está pronta a executar."}</div>
 			${passosHTML(f.passos, false)}
 			<div class="row mt10"><button class="pri grow" id="tourBtn">✈ Percorrer o caminho</button><button id="copyBtn">Copiar</button></div>
+			${blocoExecutar(f, falta.length)}
 			${f.personalizada ? '<button class="full" id="delM">Apagar esta função</button>' : ""}`;
 	}
 	const top = rankingLacunas(cat)[0];
@@ -511,6 +513,19 @@ function conteudoPainel(): string {
 		<div class="verdict ok">① Escolhe uma <b>função</b> ou escreve o que queres fazer.<br>② Vê a sequência recomendada acender-se.<br>③ Usa <b>＋ Montar caminho</b> para criares as tuas sequências.</div>
 		${top ? `<div class="verdict miss">💡 A skill que mais rende criar agora: <b data-s="${esc(top.skill.id)}">${esc(top.skill.nome)}</b>${top.desbloqueia ? `: completa ${top.desbloqueia} função(ões) sozinha` : ""}.</div>` : ""}
 		<p class="hint">Arrasta para rodar · roda do rato para zoom · clica num agente para ver detalhes.</p>`;
+}
+
+/** Função executável (já tem orquestrador) ou botão para gerar a skill orquestradora. */
+function blocoExecutar(f: Funcao, emFalta: number): string {
+	if (f.executavel) {
+		return `<div class="verdict ok exe-box"><b>▶ Executável.</b> A skill <code>${esc(f.executavel)}</code> orquestra esta função.<br>
+			No Claude Code, pede «${esc(f.nome)}» ou escreve <code>/${esc(f.executavel)}</code>.</div>
+			<button class="full" id="exportar">⤓ Gerar de novo o SKILL.md (após mudar a função)</button>`;
+	}
+	return `<div class="h2">Tornar executável</div>
+		<p class="hint">Gera uma skill orquestradora: o Claude passa a executar esta sequência sozinho, passo a passo, com checklist e confirmação antes de ações externas.
+		${emFalta ? `<br><b class="warn">${emFalta} passo(s) sem skill</b>: o Claude faz esses passos sem guia e pede-te validação.` : ""}</p>
+		<button class="pri full" id="exportar">▶ Tornar executável (SKILL.md)</button>`;
 }
 
 /** Maturidade, avaliações, custo e avisos de uma skill ativa. */
@@ -659,6 +674,14 @@ async function recarregar(manter?: () => void) {
 	aplicarFoco(); tudo();
 }
 
+function descarregar(texto: string) {
+	const a = document.createElement("a");
+	a.href = URL.createObjectURL(new Blob([texto], { type: "text/markdown" }));
+	a.download = "SKILL.md";
+	a.click();
+	setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
 /* Esqueleto SKILL.md pré-preenchido para uma skill em falta */
 function esqueleto(s: Skill) {
 	// JSON.stringify produz uma string YAML válida (escapa \\, aspas e controlo): o texto vem da D1
@@ -753,13 +776,22 @@ $("panel").addEventListener("click", (e) => {
 			navigator.clipboard?.writeText(txt).then(() => toast("Sequência copiada"), () => toast("Não foi possível copiar", true));
 			break;
 		}
+		case "exportar": {
+			const f = ui.funcao;
+			if (!f) break;
+			const o = gerarOrquestrador(f, porId, cat.dominios);
+			if (o.deUtilizadores && !window.confirm(
+				"Esta função contém nomes escritos na app (não vêm dos teus ficheiros).\n\n" +
+				"O SKILL.md vai ser executado pelo Claude: abre-o e revê-o antes de o instalar.\n" +
+				`Por segurança, só corre quando o chamares (/${o.nome}).\n\nDescarregar?`)) break;
+			descarregar(o.conteudo);
+			navigator.clipboard?.writeText(`.claude/skills/${o.nome}/SKILL.md`).catch(() => undefined);
+			toast(`Guarda em .claude/skills/${o.nome}/SKILL.md (caminho copiado)`);
+			break;
+		}
 		case "dlSkill": {
 			if (!s) break;
-			const a = document.createElement("a");
-			a.href = URL.createObjectURL(new Blob([esqueleto(s)], { type: "text/markdown" }));
-			a.download = "SKILL.md";
-			a.click();
-			setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+			descarregar(esqueleto(s));
 			toast(`Guarda em constelacao/skills/${s.id}/SKILL.md`);
 			break;
 		}

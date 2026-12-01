@@ -21,6 +21,16 @@ constelacao.yaml┘                                             │
 - **◐ Maturidade:** colore os agentes como mapa de calor: 0 em falta · 1 rascunho · 2 avaliada (3 ou mais avaliações) · 3 validada (testada com Haiku, Sonnet e Opus).
 - **Plano de construção:** (1) skills a criar, por impacto; (2) skills a avaliar; (3) orçamento de contexto, com os tokens que as descrições ocupam sempre e as skills mais pesadas.
 
+## Funções executáveis (▶)
+
+Cada função pode ser exportada como **skill orquestradora**: no detalhe da função, **▶ Tornar executável** descarrega um `SKILL.md` (`shared/orquestrador.ts`) que diz ao Claude para seguir os passos por ordem. Inclui checklist, verificação no fim de cada passo, confirmação antes de ações externas e regras para os passos sem skill (⚠).
+
+1. Guarda o ficheiro em `.claude/skills/funcao-<nome>/SKILL.md` (Claude Code neste projeto) ou em `~/.claude/skills/…` (pessoal).
+2. `npm run catalogo` deteta-o (`metadata.tipo: funcao` + `metadata.funcao: <id>`) e a função ganha o selo **▶**.
+3. No Claude Code, pede a função pelo nome ou usa `/funcao-<nome>`.
+
+Os orquestradores gerados cumprem as regras oficiais (testado para todas as funções). Volta a gerá-los quando mudares os passos de uma função.
+
 ## Qualidade: regras oficiais das Agent Skills
 
 `npm run catalogo` valida cada `skills/<id>/SKILL.md` (`scripts/analisar-skill.mjs`):
@@ -39,7 +49,7 @@ constelacao.yaml┘                                             │
 
 | Origem | Onde vive | Estado no mapa |
 |---|---|---|
-| As tuas skills | `skills/<id>/SKILL.md` | ativa |
+| As tuas skills | `skills/<id>/SKILL.md` e `../.claude/skills/<id>/SKILL.md` | ativa |
 | Subagentes do projeto | `../.claude/agents/*.md` | ativa |
 | Skills instaladas no Claude | `skills-instaladas.json` (`npm run sync:instaladas`) | ativa |
 | Skills por criar | `em_falta` em `constelacao.yaml` | transparente |

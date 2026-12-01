@@ -26,6 +26,7 @@ Demonstração interativa de **Cloudflare Workflows**: um frontend React mostra,
 - `test/workflow.test.ts`: testes com `introspectWorkflowInstance` (`disableSleeps`, `mockEvent`, `forceEventTimeout`).
 - `test/api.test.ts`: testes de segurança da API (`SELF.fetch`). Cada teste corresponde a um problema da auditoria (`[#n]`). Usa um IP diferente por teste por causa do rate limiting.
 - `worker-configuration.d.ts`: **gerado** por `wrangler types`. Não editar à mão.
+- `.claude/skills/funcao-*/`: skills **orquestradoras geradas** pela Constelação (uma função = sequência de skills). Para as atualizar, gera-as de novo a partir da app em vez de as editar à mão.
 - `constelacao/`: **subprojeto independente** (Worker + D1 + Cloudflare Access) com o mapa 3D das skills reais. Tem `package.json`, testes e `CLAUDE.md` próprios. Os comandos correm dentro dessa pasta.
 - Configs TS separadas: `tsconfig.app.json` (src), `tsconfig.worker.json` (worker + test) e `tsconfig.node.json` (vite config).
 

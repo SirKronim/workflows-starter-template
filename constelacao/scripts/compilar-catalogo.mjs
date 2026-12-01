@@ -101,23 +101,36 @@ for (const f of await listar(pastaAgentes)) {
 	} catch (e) { erros.push(e.message); }
 }
 
-// 3. As tuas skills (constelacao/skills/<id>/SKILL.md). Pastas começadas por _ ou . são ignoradas.
-const pastaSkills = join(RAIZ, "skills");
+// 3. As tuas skills: constelacao/skills/<id>/ e .claude/skills/<id>/ do projeto (esta é carregada pelo
+//    Claude Code). Pastas começadas por _ ou . são ignoradas. Skills com metadata.tipo = "funcao" são
+//    orquestradores: tornam a função executável e não aparecem como agentes.
+const orquestradores = Object.create(null); // sem protótipo: "constructor" não é especial
+const origensProprias = [["skills", join(RAIZ, "skills")], [".claude/skills", join(RAIZ, "..", ".claude", "skills")]];
+for (const [rotulo, pastaSkills] of origensProprias)
 for (const d of await listar(pastaSkills, true)) {
 	if (d.startsWith("_") || d.startsWith(".")) continue;
-	const f = join("skills", d, "SKILL.md");
+	const f = join(rotulo, d, "SKILL.md");
+	const dirSkill = join(pastaSkills, d);
 	let fm, texto;
-	try { texto = await readFile(join(RAIZ, f), "utf8"); fm = lerFrontmatter(texto, f); }
+	try { texto = await readFile(join(dirSkill, "SKILL.md"), "utf8"); fm = lerFrontmatter(texto, f); }
 	catch (e) { erros.push(e.code === "ENOENT" ? `${f}: não existe (cada pasta em skills/ precisa de um SKILL.md)` : e.message); continue; }
 	const meta = fm.metadata ?? {};
+	// De .claude/skills só entram orquestradores: as outras skills do projeto ficam fora do catálogo publicado
+	if (rotulo === ".claude/skills" && meta.tipo !== "funcao") continue;
 	// Regras oficiais das Agent Skills: erros bloqueiam o catálogo, avisos aparecem no mapa
 	const corpo = texto.replace(/^---[\s\S]*?\n---/, "");
-	const v = validarSkill({ fm, corpo, pasta: d, existe: (c) => existsSync(join(RAIZ, "skills", d, c)) });
+	const v = validarSkill({ fm, corpo, pasta: d, existe: (c) => existsSync(join(dirSkill, c)) });
 	for (const e of v.erros) erros.push(`${f}: ${e}`);
 	for (const a of v.avisos) avisos.push(`${f}: ${a}`);
+	if (meta.tipo === "funcao") {
+		if (typeof meta.funcao !== "string" || !meta.funcao) erros.push(`${f}: orquestrador sem metadata.funcao`);
+		else if (Object.hasOwn(orquestradores, meta.funcao)) erros.push(`${f}: a função "${meta.funcao}" já tem orquestrador (${orquestradores[meta.funcao]})`);
+		else orquestradores[meta.funcao] = String(fm.name);
+		continue;
+	}
 	let evalsJson;
-	evalsJson = await lerJsonPequeno(join(RAIZ, "skills", d, "evals", "evals.json"));
-	const evals = contarAvaliacoes(evalsJson, await listar(join(RAIZ, "skills", d, "evals")));
+	evalsJson = await lerJsonPequeno(join(dirSkill, "evals", "evals.json"));
+	const evals = contarAvaliacoes(evalsJson, await listar(join(dirSkill, "evals")));
 	registar({
 		...qualidade(String(fm.name), { tokens: custoTokens(fm, texto), avaliacoes: evals, modelos: modelosTestados(meta.testada_com), avisos: v.avisos }),
 		id: String(fm.name), ativa: true, origem: "propria",
@@ -148,8 +161,14 @@ const funcoes = (cfg.funcoes ?? []).map((f) => {
 	const passos = (f.passos ?? []).map(String);
 	if (passos.length < 2) erros.push(`Função ${id}: precisa de pelo menos 2 passos`);
 	for (const p of passos) if (!skills.has(p)) erros.push(`Função ${id}: o passo "${p}" não existe. Cria skills/${p}/SKILL.md ou declara-o em em_falta.`);
-	return { id, nome: txt(f.nome, 60), palavras: txt(f.palavras, 200), passos, personalizada: false };
+	return { id, nome: txt(f.nome, 60), palavras: txt(f.palavras, 200), passos, personalizada: false, executavel: Object.hasOwn(orquestradores, id) ? orquestradores[id] : null };
 });
+// Orquestradores de funções criadas na app (ids da D1): o Worker aplica-os. Os restantes ficam órfãos.
+const idsYaml = new Set(funcoes.map((f) => f.id));
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+for (const [fid, sid] of Object.entries(orquestradores)) {
+	if (!idsYaml.has(fid) && !UUID_RE.test(fid)) avisos.push(`orquestrador "${sid}" aponta para a função "${fid}", que não existe`);
+}
 
 const usadas = new Set(funcoes.flatMap((f) => f.passos));
 const soltas = [...skills.values()].filter((s) => s.ativa && !usadas.has(s.id) && s.dominio !== domOmissao).map((s) => s.id);
@@ -163,11 +182,12 @@ if (erros.length) {
 }
 
 const lista = [...skills.values()].sort((a, b) => a.dominio.localeCompare(b.dominio) || a.nome.localeCompare(b.nome, "pt"));
-const catalogo = { geradoEm: new Date().toISOString(), dominios, skills: lista, funcoes };
+const catalogo = { geradoEm: new Date().toISOString(), dominios, skills: lista, funcoes, orquestradores };
 await writeFile(join(RAIZ, "worker", "catalogo.gerado.json"), JSON.stringify(catalogo, null, "\t") + "\n");
 
 const conta = (o) => lista.filter((s) => s.origem === o).length;
 const niveis = [0, 1, 2, 3].map((n) => lista.filter((s) => s.nivel === n).length);
+console.log(`  Executáveis: ${Object.keys(orquestradores).length} função(ões) com skill orquestradora`);
 console.log(`  Maturidade: ${niveis[0]} em falta · ${niveis[1]} rascunho · ${niveis[2]} avaliadas · ${niveis[3]} validadas`);
 console.log(`✓ Catálogo: ${lista.length} skills (${conta("propria")} próprias, ${conta("agente")} agentes, ${conta("instalada")} instaladas, ${conta("em-falta")} em falta) e ${funcoes.length} funções`);
 

@@ -51,8 +51,12 @@ export function objetoCom(v: unknown, permitidas: string[]): Record<string, unkn
 }
 
 /** Texto limpo: sem caracteres de controlo, espaços normalizados, dentro do limite. */
-export function texto(v: unknown, min: number, max: number): string | null {
-	if (typeof v !== "string") return null;
+export function texto(entrada: unknown, min: number, max: number): string | null {
+	if (typeof entrada !== "string") return null;
+	// Recusar caracteres invisíveis ou de formatação (bidi, tags Unicode, zero-width, privados, não atribuídos):
+	// permitiriam esconder instruções em nomes que depois entram em skills geradas.
+	if (/[\p{Cf}\p{Co}\p{Cn}]/u.test(entrada)) return null;
+	const v = entrada.normalize("NFC");
 	// eslint-disable-next-line no-control-regex
 	const t = v.replace(/[\u0000-\u001f\u007f\u2028\u2029]/g, " ").replace(/\s+/g, " ").trim();
 	return t.length >= min && t.length <= max ? t : null;
