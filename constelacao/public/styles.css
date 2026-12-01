@@ -156,3 +156,50 @@ footer{position:fixed;left:16px;right:16px;bottom:14px;display:flex;gap:6px;flex
   #builderBadge{top:auto;bottom:calc(40vh + 64px);white-space:nowrap}
 }
 @media (prefers-reduced-motion:reduce){ .spinner{animation:none} }
+
+/* Vista 2D: linha de metro */
+#vista2d{position:fixed;top:78px;bottom:64px;left:362px;right:362px;z-index:3;display:flex;flex-direction:column;
+  background:rgba(6,9,18,.9);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.v2d-top{display:flex;align-items:center;gap:18px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.v2d-top > div:first-child{flex:1;min-width:0}
+.v2d-top b{font-size:16px}
+.v2d-kpi{text-align:right}.v2d-kpi b{display:block;font-size:18px;font-variant-numeric:tabular-nums}
+.v2d-kpi span{font-size:10.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em}
+.v2d-scroll{flex:1;overflow:auto;padding:6px 8px}
+.v2d-scroll svg{display:block}
+.v2d-leg{padding:8px 14px;border-top:1px solid var(--line)}
+.lane{fill:rgba(255,255,255,.015)} .lane.alt{fill:rgba(255,255,255,.04)}
+.lane-t{fill:var(--mut);font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+.seg{fill:none;stroke:#9fc0ff;stroke-width:5;stroke-linecap:round}
+.seg.ghost{stroke:var(--warn);stroke-width:3;stroke-dasharray:7 6;opacity:.8}
+.st{cursor:pointer}
+.st circle{stroke:#05070d;stroke-width:3}
+.st circle.oco{fill:#0b0f1c;stroke:var(--warn);stroke-width:2.5;stroke-dasharray:4 3}
+.st:hover circle{stroke:#fff}
+.st-i{fill:#071022;font-size:12px;font-weight:700;text-anchor:middle}
+.st.ghost .st-i{fill:var(--warn)}
+.st-n{fill:var(--txt);font-size:12px;text-anchor:middle}
+.st.ghost .st-n{fill:#aab3c9;font-style:italic}
+@media (max-width:900px){ #vista2d{left:16px;right:16px;top:120px;bottom:calc(40vh + 64px)} .v2d-kpi:nth-of-type(2){display:none} }
+/* Com a vista 2D ligada, a linha fica com o espaço todo */
+@media (min-width:901px){ body.v2d #left{display:none} body.v2d #vista2d{left:16px} }
+@media (max-width:900px){
+  body.v2d .kpis, body.v2d #right, body.v2d #left{display:none}
+  body.v2d #vista2d{top:76px;bottom:56px}
+  .v2d-top{gap:12px} .v2d-top b{font-size:14px} .v2d-kpi b{font-size:15px}
+}
+
+/* Maturidade e custo */
+.qual{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0;background:rgba(255,255,255,.02)}
+.qual .row{justify-content:space-between}
+.lvl{color:var(--c);font-size:13px;letter-spacing:.02em}
+.avisos{margin:4px 0 0;padding-left:18px;font-size:12px;color:#f4d29a}
+.avisos li{margin-bottom:3px}
+.stack{display:flex;height:8px;border-radius:6px;overflow:hidden;margin-top:8px;background:rgba(255,255,255,.06)}
+.stack i{display:block;height:100%;width:var(--w);background:var(--c)}
+.leg-n{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:11.5px;color:var(--mut)}
+.leg-n i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);margin-right:5px}
+.rk.lv{border:0;background:var(--c);color:#071022}
+.gap.aval{border-color:rgba(122,162,255,.35)}
+.gap.aval:hover{background:rgba(122,162,255,.06)}
+.label .lv{color:#c7d6ff;letter-spacing:1px}

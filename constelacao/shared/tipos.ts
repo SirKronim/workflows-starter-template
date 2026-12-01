@@ -27,7 +27,21 @@ export interface Skill {
 	descricao: string;
 	entradas: string;
 	saidas: string;
+	/** 0 em falta · 1 rascunho · 2 avaliada (≥ 3 avaliações) · 3 validada (avaliada e testada nos 3 modelos) */
+	nivel: Nivel;
+	avaliacoes: number;
+	/** Testada com que modelos (haiku, sonnet, opus) */
+	modelos: string[];
+	/** Estimativa: "sempre" = nome+descrição (sempre no contexto); "ativacao" = SKILL.md completo */
+	tokens: { sempre: number; ativacao: number } | null;
+	/** Avisos de qualidade pelas regras oficiais */
+	avisos: string[];
+	/** Maturidade declarada (skills oficiais), não medida */
+	oficial: boolean;
 }
+
+export type Nivel = 0 | 1 | 2 | 3;
+export const NIVEIS = ["Em falta", "Rascunho", "Avaliada", "Validada"] as const;
 
 export interface Funcao {
 	id: string;
@@ -74,6 +88,32 @@ export function resumo(c: Pick<Catalogo, "skills" | "funcoes">) {
 		funcoesProntas: rs.filter((r) => r === 1).length,
 		funcoesTotal: c.funcoes.length,
 		prontidaoMedia: rs.length ? rs.reduce((a, b) => a + b, 0) / rs.length : 0,
+		maturidadeMedia: maturidadeMedia(c),
+	};
+}
+
+/** Maturidade média (0..1) das skills que entram em pelo menos uma função. */
+export function maturidadeMedia(c: Pick<Catalogo, "skills" | "funcoes">): number {
+	const usadas = new Set(c.funcoes.flatMap((f) => f.passos));
+	const ss = c.skills.filter((s) => usadas.has(s.id));
+	return ss.length ? ss.reduce((a, s) => a + s.nivel, 0) / (ss.length * 3) : 0;
+}
+
+/** Skills ativas que ainda não estão validadas, pela ordem de impacto (funções em que entram). */
+export function porAvaliar(c: Pick<Catalogo, "skills" | "funcoes">) {
+	return c.skills
+		.filter((s) => s.ativa && s.nivel < 3)
+		.map((s) => ({ skill: s, funcoes: c.funcoes.filter((f) => f.passos.includes(s.id)).length }))
+		.filter((x) => x.funcoes > 0)
+		.sort((a, b) => b.funcoes - a.funcoes || a.skill.nivel - b.skill.nivel);
+}
+
+/** Orçamento de contexto: tokens que as descrições ocupam sempre, e as skills mais pesadas. */
+export function orcamentoContexto(c: Pick<Catalogo, "skills">) {
+	const com = c.skills.filter((s) => s.ativa && s.tokens);
+	return {
+		sempre: com.reduce((a, s) => a + (s.tokens?.sempre ?? 0), 0),
+		maisPesadas: [...com].sort((a, b) => (b.tokens?.ativacao ?? 0) - (a.tokens?.ativacao ?? 0)).slice(0, 5),
 	};
 }
 

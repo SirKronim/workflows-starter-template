@@ -25,22 +25,24 @@ dominios:
 # Assunto por omissão para skills instaladas ou agentes não listados abaixo
 dominio_por_omissao: ferramentas
 
-# Skills instaladas e agentes: assunto, título e descrição em PT-PT
+# Skills instaladas e agentes: assunto, título e descrição em PT-PT.
+# oficial: true = skill da Anthropic/Claude: maturidade declarada como validada (nível 3).
+# As outras são medidas: avaliações em evals/ e metadata.testada_com no SKILL.md.
 mapeamento:
-  deep-research:     { dominio: documentos, titulo: "Pesquisa aprofundada", descricao: "Investiga um tema em várias fontes e sintetiza um relatório.", entradas: "Pergunta ou tema", saidas: "Relatório com fontes" }
-  docx:              { dominio: documentos, titulo: "Documentos Word", descricao: "Cria e edita documentos .docx.", entradas: "Conteúdo", saidas: "Ficheiro .docx" }
-  pdf:               { dominio: documentos, titulo: "PDF", descricao: "Cria, junta, preenche e extrai informação de PDF.", entradas: "Documento", saidas: "Ficheiro PDF" }
-  pptx:              { dominio: documentos, titulo: "Apresentações", descricao: "Cria e edita apresentações PowerPoint.", entradas: "Mensagem e dados", saidas: "Ficheiro .pptx" }
-  docs:              { dominio: documentos, titulo: "Docs partilháveis", descricao: "Documentos vivos para partilhar e comentar.", entradas: "Conteúdo", saidas: "Documento partilhado" }
-  google-workspace:  { dominio: documentos, titulo: "Google Workspace", descricao: "Cria e altera Docs, Sheets e Slides no Google Drive.", entradas: "Conteúdo", saidas: "Ficheiro Google" }
-  xlsx:              { dominio: dados, titulo: "Folhas de cálculo", descricao: "Lê, limpa e cria ficheiros Excel e CSV.", entradas: "Dados tabulares", saidas: "Ficheiro .xlsx" }
-  skill-creator:     { dominio: ferramentas, titulo: "Criador de skills", descricao: "Cria e melhora skills. A ferramenta para preencher as lacunas desta constelação.", entradas: "Ideia da skill", saidas: "SKILL.md testado" }
-  morning:           { dominio: ferramentas, titulo: "Resumo matinal", descricao: "Resumo diário do dia de trabalho.", entradas: "Agenda e email", saidas: "Resumo" }
-  import-memory:     { dominio: ferramentas, titulo: "Importar memória" }
-  chrome-browser:    { dominio: ferramentas, titulo: "Claude no Chrome" }
-  built-in-browser:  { dominio: ferramentas, titulo: "Browser integrado" }
-  computer-use:      { dominio: ferramentas, titulo: "Controlo do computador" }
-  startup-hook-skill: { dominio: ops, titulo: "Hooks de arranque", descricao: "Prepara o ambiente de cada sessão (dependências, verificações).", entradas: "Repositório", saidas: "Hook SessionStart" }
+  deep-research:     { oficial: true, dominio: documentos, titulo: "Pesquisa aprofundada", descricao: "Investiga um tema em várias fontes e sintetiza um relatório.", entradas: "Pergunta ou tema", saidas: "Relatório com fontes" }
+  docx:              { oficial: true, dominio: documentos, titulo: "Documentos Word", descricao: "Cria e edita documentos .docx.", entradas: "Conteúdo", saidas: "Ficheiro .docx" }
+  pdf:               { oficial: true, dominio: documentos, titulo: "PDF", descricao: "Cria, junta, preenche e extrai informação de PDF.", entradas: "Documento", saidas: "Ficheiro PDF" }
+  pptx:              { oficial: true, dominio: documentos, titulo: "Apresentações", descricao: "Cria e edita apresentações PowerPoint.", entradas: "Mensagem e dados", saidas: "Ficheiro .pptx" }
+  docs:              { oficial: true, dominio: documentos, titulo: "Docs partilháveis", descricao: "Documentos vivos para partilhar e comentar.", entradas: "Conteúdo", saidas: "Documento partilhado" }
+  google-workspace:  { oficial: true, dominio: documentos, titulo: "Google Workspace", descricao: "Cria e altera Docs, Sheets e Slides no Google Drive.", entradas: "Conteúdo", saidas: "Ficheiro Google" }
+  xlsx:              { oficial: true, dominio: dados, titulo: "Folhas de cálculo", descricao: "Lê, limpa e cria ficheiros Excel e CSV.", entradas: "Dados tabulares", saidas: "Ficheiro .xlsx" }
+  skill-creator:     { oficial: true, dominio: ferramentas, titulo: "Criador de skills", descricao: "Cria e melhora skills. A ferramenta para preencher as lacunas desta constelação.", entradas: "Ideia da skill", saidas: "SKILL.md testado" }
+  morning:           { oficial: true, dominio: ferramentas, titulo: "Resumo matinal", descricao: "Resumo diário do dia de trabalho.", entradas: "Agenda e email", saidas: "Resumo" }
+  import-memory:     { oficial: true, dominio: ferramentas, titulo: "Importar memória" }
+  chrome-browser:    { oficial: true, dominio: ferramentas, titulo: "Claude no Chrome" }
+  built-in-browser:  { oficial: true, dominio: ferramentas, titulo: "Browser integrado" }
+  computer-use:      { oficial: true, dominio: ferramentas, titulo: "Controlo do computador" }
+  startup-hook-skill: { oficial: true, dominio: ops, titulo: "Hooks de arranque", descricao: "Prepara o ambiente de cada sessão (dependências, verificações).", entradas: "Repositório", saidas: "Hook SessionStart" }
   workers-security-reviewer: { dominio: ops, titulo: "Auditoria de segurança", descricao: "Subagente que audita Workers, D1, Durable Objects e WebSockets antes de publicar.", entradas: "Código", saidas: "Relatório por gravidade" }
 
 # Skills que ainda tens de criar (aparecem como agentes transparentes)

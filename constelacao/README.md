@@ -14,6 +14,27 @@ constelacao.yaml┘                                             │
                          D1: funções e pedidos criados na app ┘   + histórico diário (cron)
 ```
 
+## Vistas e indicadores
+
+- **3D (constelação):** para explorar. Agrupa as skills por assunto e mostra as ligações.
+- **◧ 2D (linha de metro):** para ler uma função. Cada faixa é um assunto e cada estação um passo; uma mudança de faixa é uma passagem de testemunho entre assuntos.
+- **◐ Maturidade:** colore os agentes como mapa de calor: 0 em falta · 1 rascunho · 2 avaliada (3 ou mais avaliações) · 3 validada (testada com Haiku, Sonnet e Opus).
+- **Plano de construção:** (1) skills a criar, por impacto; (2) skills a avaliar; (3) orçamento de contexto, com os tokens que as descrições ocupam sempre e as skills mais pesadas.
+
+## Qualidade: regras oficiais das Agent Skills
+
+`npm run catalogo` valida cada `skills/<id>/SKILL.md` (`scripts/analisar-skill.mjs`):
+
+| Regra | Se falhar |
+|---|---|
+| `name`: até 64 caracteres, minúsculas/números/hífenes, igual à pasta, sem `anthropic`/`claude`, sem XML | **erro** (o catálogo não é gerado) |
+| `description`: não vazia, até 1024 caracteres, sem XML | **erro** |
+| A `description` diz QUANDO usar, está na 3.ª pessoa e não é vaga | aviso (aparece no mapa) |
+| SKILL.md com menos de 500 linhas, menos de ~5k tokens ao ativar | aviso |
+| Referências existem, estão a um só nível e usam `/` | aviso |
+
+**Maturidade medida, não declarada:** avaliações em `skills/<id>/evals/evals.json` (formato do skill-creator) ou ficheiros em `evals/`, mais os modelos testados em `metadata.testada_com: "haiku, sonnet, opus"`. As skills oficiais da Anthropic estão marcadas com `oficial: true` em `constelacao.yaml`. Os tokens são uma estimativa (~4 caracteres por token).
+
 ## Como as skills entram no mapa
 
 | Origem | Onde vive | Estado no mapa |

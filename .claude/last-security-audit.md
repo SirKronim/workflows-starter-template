@@ -1,4 +1,19 @@
-<!-- fingerprint: ac52dc083806f27a date: 2026-11-30 -->
+<!-- fingerprint: 32af65f06a427b1b date: 2026-12-01 -->
+# Auditoria incremental: 2026-12-01 (`constelacao/`: vista 2D, maturidade, tokens, validador)
+
+> Subagente `workers-security-reviewer`. **0 críticos, 0 altos, 0 médios.** Não há regressões aos controlos de 2026-11-30.
+
+| # | Gravidade | Problema | Estado |
+|---|---|---|---|
+| 1 | Baixa | `tokens`/`modelos` de `skills-instaladas.json` entravam no catálogo sem validação e `fmtK` não forçava números | **Corrigido**: normalizados no build (`Number`, `modelosTestados`) e `fmtK` só emite números |
+| 2 | Baixa | Ligações com `..` a meio (`evals/../../x`) faziam `existsSync` fora da pasta (fuga de 1 bit) | **Corrigido**: qualquer `..` ou caminho absoluto é recusado antes de tocar no disco + teste |
+| 3 | Info | `evals.json` sem limite de tamanho | **Corrigido**: ignorado acima de 1 MB (só se usa a contagem) |
+| 4 | Info | Regex XML quadrático em descrições enormes | **Corrigido**: regex linear e limite de comprimento primeiro + teste |
+
+Verificado: todas as novas interpolações no innerHTML/SVG passam por `esc()` ou são numéricas ou constantes; as cores são validadas (`COR_RE`/constantes); não há `style=""` gerado; os evals só contribuem com a contagem para o catálogo.
+
+---
+
 # Auditoria de segurança: 2026-11-30 (novo subprojeto `constelacao/`)
 
 > Gerada pelo subagente `workers-security-reviewer` (só de leitura). O código da raiz (`worker/`, `src/`) não mudou desde a auditoria de 2026-11-23, que continua abaixo.

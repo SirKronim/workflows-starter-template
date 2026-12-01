@@ -1,14 +1,15 @@
 /**
  * Regista as skills instaladas no Claude (por omissão em ~/.claude/skills).
- * Guarda só o id e um resumo da descrição em skills-instaladas.json:
- * nunca copia o conteúdo das skills.
+ * Guarda só metadados: id, resumo da descrição, custo em tokens, avaliações e
+ * modelos testados. Nunca copia o conteúdo das skills.
  *
  * Uso: npm run sync:instaladas [-- <pasta> ...]
  */
-import { readdir, readFile, writeFile } from "node:fs/promises";
+import { readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { lerFrontmatter, resumir } from "./frontmatter.mjs";
+import { contarAvaliacoes, custoTokens, modelosTestados } from "./analisar-skill.mjs";
 
 const pastas = process.argv.slice(2).length ? process.argv.slice(2) : [join(homedir(), ".claude", "skills")];
 
@@ -25,13 +26,31 @@ async function procurar(dir, nivel = 0, out = []) {
 	return out;
 }
 
+async function avaliacoes(pasta) {
+	let json;
+	try {
+		const f = join(pasta, "evals", "evals.json");
+		if ((await stat(f)).size <= 1_000_000) json = JSON.parse(await readFile(f, "utf8")); // só se usa a contagem
+	} catch { /* sem evals.json */ }
+	let ficheiros = [];
+	try { ficheiros = await readdir(join(pasta, "evals")); } catch { /* sem pasta evals */ }
+	return contarAvaliacoes(json, ficheiros);
+}
+
 const encontradas = new Map();
 for (const pasta of pastas) {
 	for (const f of await procurar(pasta)) {
 		try {
-			const fm = lerFrontmatter(await readFile(f, "utf8"), f);
+			const texto = await readFile(f, "utf8");
+			const fm = lerFrontmatter(texto, f);
 			if (typeof fm.name !== "string") continue;
-			encontradas.set(fm.name, { id: fm.name, descricao: resumir(fm.description, 240) });
+			encontradas.set(fm.name, {
+				id: fm.name,
+				descricao: resumir(fm.description, 240),
+				tokens: custoTokens(fm, texto),
+				avaliacoes: await avaliacoes(dirname(f)),
+				modelos: modelosTestados(fm.metadata?.testada_com),
+			});
 		} catch (e) {
 			console.warn("⚠", e.message);
 		}

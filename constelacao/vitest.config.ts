@@ -10,6 +10,6 @@ export default defineConfig(async () => {
 				miniflare: { bindings: { DEV_MODE: "1", TEST_MIGRATIONS: migrations } },
 			}),
 		],
-		test: { setupFiles: ["./test/setup.ts"] },
+		test: { include: ["test/**/*.test.ts"], setupFiles: ["./test/setup.ts"] },
 	};
 });

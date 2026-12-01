@@ -10,7 +10,7 @@
 		"build": "npm run catalogo && npm run build:app",
 		"dev": "npm run build && wrangler d1 migrations apply constelacao --local && wrangler dev",
 		"typecheck": "npm run catalogo && tsc -b",
-		"test": "npm run catalogo && vitest run",
+		"test": "npm run catalogo && node --test scripts/*.test.mjs && vitest run",
 		"check": "npm run build && wrangler deploy --dry-run",
 		"db:migrar": "wrangler d1 migrations apply constelacao --remote",
 		"deploy": "npm run build && wrangler deploy",

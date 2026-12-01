@@ -11,3 +11,8 @@ O formato é o das Agent Skills do Claude: a mesma pasta pode ser copiada para
 O bloco `metadata` só é usado pela constelação; o Claude ignora-o.
 
 Dica: usa a skill **skill-creator** para escrever e testar cada skill.
+
+**Subir de maturidade** (o mapa mede-a sozinho):
+1. Rascunho: o `SKILL.md` existe.
+2. Avaliada: pelo menos 3 avaliações em `evals/evals.json`. Cria-as **antes** de escrever muito.
+3. Validada: testada com Haiku, Sonnet e Opus (`metadata.testada_com: "haiku, sonnet, opus"`).

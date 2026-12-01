@@ -12,7 +12,7 @@ import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import {
 	type Catalogo, type Dominio, type Funcao, type Origem, type PontoHistorico, type RespostaCatalogo, type Skill,
-	prontidao, rankingLacunas, resumo,
+	NIVEIS, orcamentoContexto, porAvaliar, prontidao, rankingLacunas, resumo,
 } from "../shared/tipos";
 
 /* ───────────────────────── utilitários ───────────────────────── */
@@ -24,6 +24,18 @@ const COR_RE = /^#[0-9a-f]{6}$/i;
 const pct = (r: number) => `${Math.round(r * 100)}%`;
 const classeR = (r: number) => (r === 1 ? "r-ok" : r >= 0.6 ? "r-mid" : "r-low");
 const corR = (r: number) => (r === 1 ? "#34d399" : r >= 0.6 ? "#f5b544" : "#fb7185");
+const NIVEL_COR = ["#94a3b8", "#fb7185", "#f5b544", "#34d399"] as const;
+const NIVEL_TXT = [
+	"Ainda não existe.",
+	"Existe, mas tem menos de 3 avaliações. Próximo passo: criar 3 avaliações (o skill-creator ajuda).",
+	"Tem 3 ou mais avaliações. Próximo passo: testar com Haiku, Sonnet e Opus e registar em metadata.testada_com.",
+	"Avaliada e testada nos 3 modelos, como pedem as boas práticas.",
+] as const;
+const pontos = (n: number) => "●".repeat(n) + "○".repeat(3 - n);
+const fmtK = (n: number) => {
+	const v = Number(n) || 0; // defesa em profundidade: só números chegam ao HTML
+	return v >= 1000 ? `${(v / 1000).toFixed(1).replace(".", ",")}k` : String(Math.round(v));
+};
 const ORIGEM: Record<Origem, string> = {
 	propria: "a tua skill", agente: "subagente", instalada: "instalada no Claude", "em-falta": "em falta", pedido: "pedida na app",
 };
@@ -69,11 +81,13 @@ let hist: PontoHistorico[] = [];
 let porId = new Map<string, Skill>();
 const ui = {
 	funcao: null as Funcao | null, skill: null as string | null, montar: false, seq: [] as string[],
-	tab: "seq" as "seq" | "gap", ocultos: new Set<string>(), origens: false,
+	tab: "seq" as "seq" | "gap", ocultos: new Set<string>(), origens: false, v2d: false, corMat: false,
 };
 const S = (id: string) => porId.get(id);
 const D = (id: string | undefined): Dominio => cat.dominios.find((d) => d.id === id) ?? { id: "?", nome: "?", cor: "#94a3b8" };
 const corDe = (id: string | undefined) => (COR_RE.test(D(id).cor) ? D(id).cor : "#94a3b8");
+/** Cor do agente: o assunto, ou (no modo Maturidade) o nível, como num mapa de calor. */
+const corAgente = (s: Skill) => (ui.corMat ? NIVEL_COR[s.nivel] : corDe(s.dominio));
 
 async function carregar() {
 	const [c, h] = await Promise.all([api<RespostaCatalogo>("GET", "/api/catalogo"), api<PontoHistorico[]>("GET", "/api/historico")]);
@@ -191,7 +205,8 @@ function limparMundo() {
 
 function textoEtiqueta(s: Skill, n?: number) {
 	return (n ? `<span class="n">${n}</span>` : "") + esc(s.nome) + (s.ativa ? "" : " · por definir") +
-		(ui.origens ? `<span class="o">${esc(ORIGEM[s.origem])}</span>` : "");
+		(ui.origens ? `<span class="o">${esc(ORIGEM[s.origem])}</span>` : "") +
+		(ui.corMat && s.ativa ? `<span class="o lv">${pontos(s.nivel)}</span>` : "");
 }
 
 function construirMundo() {
@@ -215,7 +230,7 @@ function construirMundo() {
 	for (const s of cat.skills) {
 		const p = pos.get(s.id);
 		if (!p) continue;
-		const col = new THREE.Color(corDe(s.dominio));
+		const col = new THREE.Color(corAgente(s));
 		const g = new THREE.Group();
 		g.position.copy(p);
 		const core = new THREE.Mesh(coreGeo, s.ativa
@@ -368,7 +383,7 @@ renderer.domElement.addEventListener("pointerup", (e) => {
 	if (!id) return;
 	if (ui.montar) {
 		if (ui.seq.length >= 20) return toast("Máximo de 20 passos", true);
-		ui.seq.push(id); aplicarFoco(); painel();
+		ui.seq.push(id); aplicarFoco(); painel(); vista2d();
 	} else abrirSkill(id);
 });
 
@@ -382,6 +397,9 @@ function kpis() {
 	k.textContent = pct(r.prontidaoMedia);
 	k.className = classeR(r.prontidaoMedia);
 	$("kSpark").innerHTML = sparkline(hist.map((h) => h.prontidao), 84, 30, false);
+	const m = $("kMat");
+	m.textContent = pct(r.maturidadeMedia);
+	m.className = classeR(r.maturidadeMedia);
 }
 
 /** Linha de evolução em SVG (atributos de apresentação, não estilos inline). */
@@ -436,11 +454,13 @@ function conteudoPainel(): string {
 		return `<div class="hist"><div class="row"><span class="h2 flat">Evolução da prontidão</span><b class="${classeR(ult?.prontidao ?? 0)}">${pct(ult?.prontidao ?? 0)}</b></div>
 			${sparkline(hist.map((h) => h.prontidao), 300, 70, true)}
 			<div class="hint">${hist.length} dia(s) registado(s)${hist[0] ? ` desde ${esc(hist[0].dia)}` : ""}</div></div>
-			<p class="hint">Skills em falta, por impacto: quantas funções ficam <b>completas</b> ao criar cada uma (e, em empate, quanto aproximam as restantes).</p>` +
+			${blocoMaturidade()}
+			<div class="h2">1 · Criar: skills em falta</div>
+			<p class="hint">Por impacto: quantas funções ficam <b>completas</b> ao criar cada uma (e, em empate, quanto aproximam as restantes).</p>` +
 			(g.map((x, i) => `<div class="gap" data-s="${esc(x.skill.id)}"><div class="rk">${i + 1}</div>
 				<div><b>${esc(x.skill.nome)}</b><div class="hint">${esc(D(x.skill.dominio).nome)} · em ${x.funcoes.length} função(ões)</div></div>
 				<div class="s"><b>${x.desbloqueia}</b>completa</div></div>`).join("") ||
-				'<div class="verdict ok">Não falta nenhuma skill. Todas as funções estão prontas.</div>');
+				'<div class="verdict ok">Não falta nenhuma skill. Todas as funções estão prontas.</div>') + blocoAvaliar() + blocoContexto();
 	}
 	if (ui.montar) {
 		return `<div class="big">Novo caminho</div><p class="hint">Clica nos agentes no espaço 3D pela ordem pretendida. Se a skill ainda não existir, cria aqui o agente transparente.</p>
@@ -464,6 +484,7 @@ function conteudoPainel(): string {
 			${s.ativa ? '<span class="tag ok first">ativa</span>' : '<span class="tag miss first">em falta: agente transparente</span>'}<span class="tag org">${esc(ORIGEM[s.origem])}</span>
 			<p>${esc(s.descricao)}</p>
 			<div class="verdict ${s.ativa ? "ok" : "miss"}"><b>Entradas:</b> ${esc(s.entradas || "—")}<br><b>Saídas:</b> ${esc(s.saidas || "—")}<br><span class="hint">id: ${esc(s.id)}</span></div>
+			${s.ativa ? blocoQualidade(s) : ""}
 			${s.ativa ? "" : `<div class="verdict miss">Bloqueia <b>${fs.length}</b> função(ões)${lac?.desbloqueia ? ` e completa <b>${lac.desbloqueia}</b> sozinha` : ""}.
 				<br>Para a ativar: guarda o esqueleto em <code>constelacao/skills/${esc(s.id)}/SKILL.md</code>, completa-o (de preferência com a skill <b>skill-creator</b>) e volta a publicar.</div>
 				<button class="pri full" id="dlSkill">⤓ Esqueleto SKILL.md</button>
@@ -492,14 +513,122 @@ function conteudoPainel(): string {
 		<p class="hint">Arrasta para rodar · roda do rato para zoom · clica num agente para ver detalhes.</p>`;
 }
 
+/** Maturidade, avaliações, custo e avisos de uma skill ativa. */
+function blocoQualidade(s: Skill): string {
+	const t = s.tokens;
+	const barra = t ? Math.min(100, (t.ativacao / 5000) * 100) : 0;
+	return `<div class="qual">
+		<div class="row"><span class="h2 flat">Maturidade</span><b class="lvl" data-cor="${NIVEL_COR[s.nivel]}">${pontos(s.nivel)} ${esc(NIVEIS[s.nivel])}</b></div>
+		<p class="hint">${s.oficial ? "Skill oficial: maturidade declarada, não medida." : esc(NIVEL_TXT[s.nivel])}</p>
+		${s.oficial ? "" : `<div class="hint">Avaliações: <b>${s.avaliacoes}</b>/3 · Testada com: <b>${s.modelos.length ? esc(s.modelos.join(", ")) : "nenhum modelo"}</b></div>`}
+		${t ? `<div class="row mt10"><span class="h2 flat">Custo em tokens</span><span class="hint">estimativa</span></div>
+			<div class="hint">~<b>${fmtK(t.sempre)}</b> sempre no contexto (nome + descrição) · ~<b>${fmtK(t.ativacao)}</b> ao ativar</div>
+			<div class="bar big"><i data-w="${barra}" data-cor="${t.ativacao > 5000 ? "#fb7185" : t.ativacao > 3500 ? "#f5b544" : "#34d399"}"></i></div>
+			<div class="hint">Limite recomendado ao ativar: 5k tokens</div>` : ""}
+		${s.avisos.length ? `<div class="h2">Qualidade (${s.avisos.length} aviso${s.avisos.length > 1 ? "s" : ""})</div>
+			<ul class="avisos">${s.avisos.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}
+	</div>`;
+}
+
+function blocoMaturidade(): string {
+	const usadas = new Set(cat.funcoes.flatMap((f) => f.passos));
+	const ss = cat.skills.filter((s) => usadas.has(s.id));
+	const n = [0, 1, 2, 3].map((k) => ss.filter((s) => s.nivel === k).length);
+	const r = resumo(cat).maturidadeMedia;
+	return `<div class="hist"><div class="row"><span class="h2 flat">Maturidade das skills em uso</span><b class="${classeR(r)}">${pct(r)}</b></div>
+		<div class="stack">${n.map((v, k) => (v ? `<i data-w="${(v / ss.length) * 100}" data-cor="${NIVEL_COR[k]}" title="${NIVEIS[k]}: ${v}"></i>` : "")).join("")}</div>
+		<div class="leg-n">${n.map((v, k) => `<span><i data-cor="${NIVEL_COR[k]}"></i>${NIVEIS[k]} <b>${v}</b></span>`).join("")}</div></div>`;
+}
+
+function blocoAvaliar(): string {
+	const l = porAvaliar(cat);
+	return `<div class="h2">2 · Avaliar: skills que existem mas não estão validadas</div>` + (l.map((x) =>
+		`<div class="gap aval" data-s="${esc(x.skill.id)}"><div class="rk lv" data-cor="${NIVEL_COR[x.skill.nivel]}">${x.skill.nivel}</div>
+			<div><b>${esc(x.skill.nome)}</b><div class="hint">${esc(NIVEIS[x.skill.nivel])} · ${x.skill.avaliacoes}/3 avaliações · em ${x.funcoes} função(ões)</div></div></div>`).join("") ||
+		'<p class="hint">Todas as skills em uso estão validadas.</p>');
+}
+
+function blocoContexto(): string {
+	const o = orcamentoContexto(cat);
+	return `<div class="h2">3 · Orçamento de contexto</div>
+		<p class="hint">As descrições de todas as skills ativas ocupam <b>~${fmtK(o.sempre)} tokens</b> em cada conversa. As mais pesadas quando ativadas:</p>
+		${o.maisPesadas.map((s) => `<div class="mission" data-s="${esc(s.id)}"><div class="t"><span>${esc(s.nome)}</span>
+			<em class="${(s.tokens?.ativacao ?? 0) > 5000 ? "r-low" : "r-mid"}">~${fmtK(s.tokens?.ativacao ?? 0)}</em></div></div>`).join("")}`;
+}
+
 function legenda() {
 	const el = $("legend");
+	if (ui.corMat) {
+		el.innerHTML = NIVEIS.map((n, k) => `<div class="dom" data-cor="${NIVEL_COR[k]}"><i></i>${k} · ${esc(n)}</div>`).join("");
+		pintar(el);
+		return;
+	}
 	el.innerHTML = cat.dominios.filter((d) => cat.skills.some((s) => s.dominio === d.id)).map((d) =>
 		`<div class="dom ${ui.ocultos.has(d.id) ? "off" : ""}" data-d="${esc(d.id)}" data-cor="${esc(corDe(d.id))}"><i></i>${esc(d.nome)}</div>`).join("");
 	pintar(el);
 }
 
-function tudo() { kpis(); listaFuncoes(); painel(); legenda(); }
+function tudo() { kpis(); listaFuncoes(); painel(); legenda(); vista2d(); }
+
+/* ───────────────────────── vista 2D: linha de metro ───────────────────────── */
+/** Divide um nome em até 2 linhas de ~16 caracteres (texto SVG não quebra sozinho). */
+function linhas(nome: string, max = 16): string[] {
+	const out: string[] = [];
+	let atual = "";
+	for (const p of nome.split(" ")) {
+		if ((atual + " " + p).trim().length > max && atual) { out.push(atual); atual = p; } else atual = (atual + " " + p).trim();
+	}
+	if (atual) out.push(atual);
+	return out.length > 2 ? [out[0]!, `${out.slice(1).join(" ").slice(0, max - 1)}…`] : out;
+}
+
+function vista2d() {
+	const el = $("vista2d");
+	const passos = ui.montar ? ui.seq : ui.funcao?.passos;
+	const ss = (passos ?? []).map(S).filter((s): s is Skill => !!s);
+	const ligado = ui.v2d && ss.length > 0;
+	el.hidden = !ligado;
+	document.body.classList.toggle("v2d", ligado);
+	$("btn2d").classList.toggle("on", ui.v2d);
+	if (!ligado) return;
+
+	const faixas = [...new Set(ss.map((s) => s.dominio))];
+	const estreito = el.clientWidth < 600;
+	const ESQ = estreito ? 24 : 200, TOPO = estreito ? 30 : 24, FAIXA = estreito ? 96 : 104;
+	// As colunas ocupam o espaço disponível; abaixo de 92 px passa a haver scroll horizontal
+	const col = Math.max(92, (el.clientWidth - ESQ - 56) / ss.length);
+	const porLinha = Math.max(9, Math.floor(col / 7.4));
+	const largura = ESQ + col * ss.length + 40, altura = TOPO + FAIXA * faixas.length + 12;
+	const pt = ss.map((s, i) => ({ x: ESQ + col * (i + 0.5), y: TOPO + FAIXA * (faixas.indexOf(s.dominio) + 0.5) - (estreito ? 4 : 14) }));
+	const passagens = ss.slice(1).filter((s, i) => s.dominio !== ss[i]!.dominio).length;
+	const r = ss.filter((s) => s.ativa).length / ss.length;
+
+	const fundo = faixas.map((d, i) => `<rect class="lane${i % 2 ? " alt" : ""}" x="0" y="${TOPO + FAIXA * i}" width="${largura}" height="${FAIXA}"/>
+		<circle cx="18" cy="${estreito ? TOPO + FAIXA * i + 12 : TOPO + FAIXA * i + FAIXA / 2 - 14}" r="5" fill="${corDe(d)}"/>
+		${estreito ? `<text class="lane-t" x="30" y="${TOPO + FAIXA * i + 16}">${esc(D(d).nome)}</text>`
+			: `<text class="lane-t" x="30" y="${TOPO + FAIXA * i + FAIXA / 2 - 10}">${esc(D(d).nome)}</text>`}`).join("");
+	const linhasSvg = pt.slice(1).map((b, i) => {
+		const a = pt[i]!, fantasma = !ss[i]!.ativa || !ss[i + 1]!.ativa, xm = (a.x + b.x) / 2;
+		return `<path class="seg${fantasma ? " ghost" : ""}" d="M${a.x},${a.y} C${xm},${a.y} ${xm},${b.y} ${b.x},${b.y}"/>`;
+	}).join("");
+	const estacoes = ss.map((s, i) => {
+		const { x, y } = pt[i]!;
+		const nome = linhas(s.nome, porLinha).map((l, j) => `<text class="st-n" x="${x}" y="${y + 30 + j * 14}">${esc(l)}</text>`).join("");
+		return `<g class="st${s.ativa ? "" : " ghost"}" data-s="${esc(s.id)}"><title>${esc(s.nome)}: ${esc(s.entradas || "?")} → ${esc(s.saidas || "?")}</title>
+			<circle r="14" cx="${x}" cy="${y}" ${s.ativa ? `fill="${corAgente(s)}"` : 'class="oco"'}/>
+			<text class="st-i" x="${x}" y="${y + 4}">${i + 1}</text>${nome}</g>`;
+	}).join("");
+
+	el.innerHTML = `<div class="v2d-top"><div><div class="hint">Linha de metro${ui.montar ? " · em montagem" : ""}</div>
+			<b>${esc(ui.montar ? "Novo caminho" : ui.funcao?.nome ?? "")}</b></div>
+		<div class="v2d-kpi"><b class="${classeR(r)}">${pct(r)}</b><span>pronta</span></div>
+		<div class="v2d-kpi"><b>${faixas.length}</b><span>assuntos</span></div>
+		<div class="v2d-kpi"><b>${passagens}</b><span>passagens</span></div>
+		<button id="fechar2d" title="Voltar ao 3D">✕</button></div>
+		<div class="v2d-scroll"><svg viewBox="0 0 ${largura} ${altura}" width="${largura}" height="${altura}" role="img"
+			aria-label="${esc(`Sequência de ${ss.length} passos em ${faixas.length} assuntos`)}">${fundo}${linhasSvg}${estacoes}</svg></div>
+		<div class="v2d-leg hint">Mudar de faixa = passar o trabalho a outro assunto. Estações ocas = skills em falta. Clica numa estação para ver o detalhe.${estreito ? " Desliza para o lado para ver o resto →" : ""}</div>`;
+}
 
 function escolherFuncao(f: Funcao | null) {
 	Object.assign(ui, { funcao: f, skill: null, montar: false, tab: "seq" });
@@ -544,6 +673,8 @@ metadata:
   dominio: ${s.dominio}
   entradas: ${q(s.entradas)}
   saidas: ${q(s.saidas)}
+  # Preenche depois de testar (sobe a maturidade para "Validada"):
+  # testada_com: "haiku, sonnet, opus"
 ---
 
 # ${linha(s.nome)}
@@ -564,6 +695,9 @@ Recebe: ${s.entradas || "?"} · Entrega: ${s.saidas || "?"}
 ## Exemplos
 **Pedido:** …
 **Resultado esperado:** …
+
+<!-- Maturidade: cria pelo menos 3 avaliações em evals/evals.json (o skill-creator faz isto)
+     ANTES de escrever muito. Mantém este ficheiro abaixo de 500 linhas. -->
 `;
 }
 
@@ -591,7 +725,7 @@ $<HTMLInputElement>("ask").addEventListener("input", (e) => {
 document.addEventListener("click", (e) => {
 	const t = (e.target as HTMLElement).closest<HTMLElement>("[data-m],[data-s],[data-d],[data-rm]");
 	if (!t) return;
-	if (t.dataset.rm !== undefined) { ui.seq.splice(Number(t.dataset.rm), 1); aplicarFoco(); painel(); e.stopPropagation(); return; }
+	if (t.dataset.rm !== undefined) { ui.seq.splice(Number(t.dataset.rm), 1); aplicarFoco(); painel(); vista2d(); e.stopPropagation(); return; }
 	if (t.dataset.m) { escolherFuncao(cat.funcoes.find((f) => f.id === t.dataset.m) ?? null); return; }
 	if (t.dataset.s) { if (!ui.montar) abrirSkill(t.dataset.s); return; }
 	if (t.dataset.d) {
@@ -680,6 +814,21 @@ $("btnBuild").addEventListener("click", () => modoMontar(!ui.montar));
 $("btnGaps").addEventListener("click", () => { ui.tab = "gap"; painel(); document.body.classList.remove("showLeft"); });
 $("tSeq").addEventListener("click", () => { ui.tab = "seq"; painel(); });
 $("tGap").addEventListener("click", () => { ui.tab = "gap"; painel(); });
+$("btnMat").addEventListener("click", () => {
+	ui.corMat = !ui.corMat;
+	$("btnMat").classList.toggle("on", ui.corMat);
+	construirMundo(); tudo();
+	toast(ui.corMat ? "Cores por maturidade: vermelho rascunho · âmbar avaliada · verde validada" : "Cores por assunto");
+});
+$("btn2d").addEventListener("click", () => {
+	ui.v2d = !ui.v2d;
+	if (ui.v2d && !ui.funcao && !ui.montar) toast("Escolhe uma função para a ver em 2D");
+	vista2d();
+});
+$("vista2d").addEventListener("click", (e) => {
+	if ((e.target as HTMLElement).closest("#fechar2d")) { ui.v2d = false; vista2d(); }
+});
+addEventListener("resize", () => vista2d());
 $("btnOrig").addEventListener("click", () => { ui.origens = !ui.origens; $("btnOrig").classList.toggle("on", ui.origens); aplicarFoco(); });
 $("btnReset").addEventListener("click", () => { ui.ocultos.clear(); modoMontar(false); voarCasa(); controls.autoRotate = true; });
 $("mobToggle").addEventListener("click", () => document.body.classList.toggle("showLeft"));

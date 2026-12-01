@@ -9,11 +9,13 @@
  * Falha (código 1) se houver erros: ids inválidos, assuntos inexistentes,
  * funções com passos que não existem em lado nenhum.
  */
-import { readdir, readFile, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 import { lerFrontmatter, resumir } from "./frontmatter.mjs";
+import { contarAvaliacoes, custoTokens, LIMITES, maturidade, modelosTestados, validarSkill } from "./analisar-skill.mjs";
 
 const RAIZ = fileURLToPath(new URL("..", import.meta.url));
 const ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
@@ -46,6 +48,16 @@ function registar(s, ficheiro) {
 	skills.set(s.id, s);
 }
 
+/** Campos de maturidade e custo comuns a todas as skills ativas. */
+function qualidade(id, { tokens = null, avaliacoes = 0, modelos = [], avisos = [] }) {
+	const oficial = mapa[id]?.oficial === true;
+	const extra = [...avisos];
+	if (tokens && tokens.ativacao > LIMITES.tokensAtivacao) {
+		extra.push(`~${tokens.ativacao} tokens ao ativar (recomendado: menos de ${LIMITES.tokensAtivacao}); passa detalhe para ficheiros de referência`);
+	}
+	return { tokens, avaliacoes, modelos, avisos: extra, oficial, nivel: oficial ? 3 : maturidade({ ativa: true, avaliacoes, modelos }) };
+}
+
 function deMapa(id, base) {
 	const m = mapa[id] ?? {};
 	return {
@@ -61,7 +73,15 @@ function deMapa(id, base) {
 try {
 	const inst = JSON.parse(await readFile(join(RAIZ, "skills-instaladas.json"), "utf8"));
 	for (const i of inst) {
-		registar({ id: i.id, ativa: true, origem: "instalada", ...deMapa(i.id, { nome: i.id, descricao: txt(i.descricao, 300) }) }, "skills-instaladas.json");
+		registar({
+			id: i.id, ativa: true, origem: "instalada", ...deMapa(i.id, { nome: i.id, descricao: txt(i.descricao, 300) }),
+			...qualidade(i.id, {
+				// skills-instaladas.json está no git: normalizar tudo (só números e nomes de modelos conhecidos)
+				tokens: i.tokens ? { sempre: Math.max(0, Math.round(Number(i.tokens.sempre) || 0)), ativacao: Math.max(0, Math.round(Number(i.tokens.ativacao) || 0)) } : null,
+				avaliacoes: Math.max(0, Math.round(Number(i.avaliacoes) || 0)),
+				modelos: modelosTestados(i.modelos),
+			}),
+		}, "skills-instaladas.json");
 	}
 } catch (e) {
 	if (e.code !== "ENOENT") erros.push(`skills-instaladas.json: ${e.message}`);
@@ -72,8 +92,12 @@ const pastaAgentes = join(RAIZ, "..", ".claude", "agents");
 for (const f of await listar(pastaAgentes)) {
 	if (!f.endsWith(".md")) continue;
 	try {
-		const fm = lerFrontmatter(await readFile(join(pastaAgentes, f), "utf8"), f);
-		registar({ id: String(fm.name), ativa: true, origem: "agente", ...deMapa(String(fm.name), { nome: String(fm.name), descricao: txt(fm.description, 300) }) }, `.claude/agents/${f}`);
+		const texto = await readFile(join(pastaAgentes, f), "utf8");
+		const fm = lerFrontmatter(texto, f);
+		registar({
+			id: String(fm.name), ativa: true, origem: "agente", ...deMapa(String(fm.name), { nome: String(fm.name), descricao: txt(fm.description, 300) }),
+			...qualidade(String(fm.name), { tokens: custoTokens(fm, texto) }),
+		}, `.claude/agents/${f}`);
 	} catch (e) { erros.push(e.message); }
 }
 
@@ -82,13 +106,20 @@ const pastaSkills = join(RAIZ, "skills");
 for (const d of await listar(pastaSkills, true)) {
 	if (d.startsWith("_") || d.startsWith(".")) continue;
 	const f = join("skills", d, "SKILL.md");
-	let fm;
-	try { fm = lerFrontmatter(await readFile(join(RAIZ, f), "utf8"), f); }
+	let fm, texto;
+	try { texto = await readFile(join(RAIZ, f), "utf8"); fm = lerFrontmatter(texto, f); }
 	catch (e) { erros.push(e.code === "ENOENT" ? `${f}: não existe (cada pasta em skills/ precisa de um SKILL.md)` : e.message); continue; }
 	const meta = fm.metadata ?? {};
-	if (fm.name !== d) erros.push(`${f}: "name: ${fm.name}" devia ser igual ao nome da pasta ("${d}")`);
-	if (!fm.description) erros.push(`${f}: falta "description"`);
+	// Regras oficiais das Agent Skills: erros bloqueiam o catálogo, avisos aparecem no mapa
+	const corpo = texto.replace(/^---[\s\S]*?\n---/, "");
+	const v = validarSkill({ fm, corpo, pasta: d, existe: (c) => existsSync(join(RAIZ, "skills", d, c)) });
+	for (const e of v.erros) erros.push(`${f}: ${e}`);
+	for (const a of v.avisos) avisos.push(`${f}: ${a}`);
+	let evalsJson;
+	evalsJson = await lerJsonPequeno(join(RAIZ, "skills", d, "evals", "evals.json"));
+	const evals = contarAvaliacoes(evalsJson, await listar(join(RAIZ, "skills", d, "evals")));
 	registar({
+		...qualidade(String(fm.name), { tokens: custoTokens(fm, texto), avaliacoes: evals, modelos: modelosTestados(meta.testada_com), avisos: v.avisos }),
 		id: String(fm.name), ativa: true, origem: "propria",
 		nome: txt(meta.titulo, 60) || String(fm.name),
 		dominio: meta.dominio ?? domOmissao,
@@ -101,7 +132,7 @@ for (const d of await listar(pastaSkills, true)) {
 for (const [id, m] of Object.entries(cfg.em_falta ?? {})) {
 	if (skills.has(id)) { avisos.push(`"${id}" já existe (${skills.get(id).origem}): podes apagá-la de em_falta`); continue; }
 	registar({
-		id, ativa: false, origem: "em-falta",
+		id, ativa: false, origem: "em-falta", nivel: 0, avaliacoes: 0, modelos: [], tokens: null, avisos: [], oficial: false,
 		nome: txt(m?.titulo, 60) || id, dominio: m?.dominio ?? domOmissao,
 		descricao: txt(m?.descricao, 300), entradas: txt(m?.entradas, 80), saidas: txt(m?.saidas, 80),
 	}, `constelacao.yaml (em_falta.${id})`);
@@ -136,7 +167,17 @@ const catalogo = { geradoEm: new Date().toISOString(), dominios, skills: lista, 
 await writeFile(join(RAIZ, "worker", "catalogo.gerado.json"), JSON.stringify(catalogo, null, "\t") + "\n");
 
 const conta = (o) => lista.filter((s) => s.origem === o).length;
+const niveis = [0, 1, 2, 3].map((n) => lista.filter((s) => s.nivel === n).length);
+console.log(`  Maturidade: ${niveis[0]} em falta · ${niveis[1]} rascunho · ${niveis[2]} avaliadas · ${niveis[3]} validadas`);
 console.log(`✓ Catálogo: ${lista.length} skills (${conta("propria")} próprias, ${conta("agente")} agentes, ${conta("instalada")} instaladas, ${conta("em-falta")} em falta) e ${funcoes.length} funções`);
+
+/** JSON até 1 MB (só se usa a contagem); maior ou inválido = ignorado. */
+async function lerJsonPequeno(f) {
+	try {
+		if ((await stat(f)).size > 1_000_000) { avisos.push(`${f}: maior que 1 MB, ignorado`); return undefined; }
+		return JSON.parse(await readFile(f, "utf8"));
+	} catch { return undefined; }
+}
 
 async function listar(dir, soPastas = false) {
 	try {

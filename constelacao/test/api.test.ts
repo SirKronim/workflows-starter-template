@@ -62,6 +62,18 @@ describe("catálogo", () => {
 		for (const f of c.funcoes) for (const p of f.passos) expect(ids.has(p)).toBe(true);
 	});
 
+	it("maturidade e custo: em falta = nível 0 sem custo; ativas com tokens; oficiais validadas", async () => {
+		const c = await catalogo();
+		for (const s of c.skills) {
+			expect([0, 1, 2, 3]).toContain(s.nivel);
+			if (!s.ativa) expect(s).toMatchObject({ nivel: 0, tokens: null, avaliacoes: 0 });
+			else expect(s.tokens?.ativacao).toBeGreaterThan(0);
+		}
+		expect(c.skills.find((s) => s.id === "pdf")).toMatchObject({ oficial: true, nivel: 3 });
+		const auditor = c.skills.find((s) => s.origem === "agente");
+		expect(auditor?.nivel).toBe(1); // existe, mas ainda sem avaliações
+	});
+
 	it("rotas desconhecidas e métodos errados", async () => {
 		expect((await SELF.fetch(`${LOCAL}/api/nada`)).status).toBe(404);
 		expect((await SELF.fetch(`${LOCAL}/api/catalogo`, { method: "PUT" })).status).toBe(405);

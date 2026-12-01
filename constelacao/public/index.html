@@ -21,9 +21,12 @@
     <div class="kpi"><b id="kSkills">–</b><span>Skills ativas</span></div>
     <div class="kpi"><b id="kMiss" class="warn">–</b><span>Em falta</span></div>
     <div class="kpi"><b id="kReady">–</b><span>Funções prontas</span></div>
+    <div class="kpi"><b id="kMat">–</b><span>Maturidade</span></div>
     <div class="kpi kpi-spark"><div><b id="kPct">–</b><span>Prontidão</span></div><div id="kSpark"></div></div>
   </div>
 </header>
+
+<section id="vista2d" hidden aria-label="Vista 2D da função"></section>
 
 <div id="builderBadge" hidden>Modo montagem: clica nos agentes pela ordem desejada</div>
 
@@ -49,6 +52,8 @@
   <div class="tools"><button id="mobToggle">☰ Funções</button></div>
   <div id="legend" class="legend"></div>
   <div class="tools">
+    <button id="btnMat" title="Colorir os agentes pela maturidade">◐ Maturidade</button>
+    <button id="btn2d" title="Vista 2D (linha de metro) da função escolhida">◧ 2D</button>
     <button id="btnOrig" title="Mostrar a origem de cada skill">◎ Origem</button>
     <button id="btnReset" title="Vista geral">⟲ Vista</button>
   </div>

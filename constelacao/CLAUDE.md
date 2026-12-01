@@ -6,7 +6,8 @@ Subprojeto independente (tem o seu próprio `package.json`; os comandos correm d
 - **Fonte da verdade:** skills ativas = ficheiros reais (`skills/*/SKILL.md`, `../.claude/agents/*.md`, `skills-instaladas.json`). Nunca marcar uma skill como ativa no YAML nem na D1.
 - Ao criar uma skill: `skills/<id>/SKILL.md` com `name` = nome da pasta, `metadata.dominio` existente; depois `npm run catalogo` (falha com mensagens claras se algo estiver errado). Preferir a skill `skill-creator`.
 - `worker/catalogo.gerado.json` e `public/app.js` são **gerados** (gitignored). Não editar.
-- `shared/tipos.ts` é usado pelo Worker e pelo frontend: cálculos de prontidão só aí.
+- `shared/tipos.ts` é usado pelo Worker e pelo frontend: cálculos de prontidão, maturidade e orçamento só aí.
+- Regras de qualidade das skills: `scripts/analisar-skill.mjs` (testes em `scripts/analisar-skill.test.mjs`, `node --test`). Maturidade é **medida** (evals + `metadata.testada_com`); só `oficial: true` no YAML a declara.
 - Após mudar `wrangler.jsonc`: `npm run cf-typegen`. Nova tabela/coluna: nova migração em `migrations/`.
 - Versões exatas (sem `^`/`~`). `.npmrc` tem `legacy-peer-deps=true` (necessário para `@cloudflare/vitest-pool-workers`).
 

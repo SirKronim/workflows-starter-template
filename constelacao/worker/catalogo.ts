@@ -5,6 +5,9 @@
 import base from "./catalogo.gerado.json";
 import { type Catalogo, type Funcao, type Skill, resumo } from "../shared/tipos";
 
+/** Campos de uma skill que ainda não existe (nível 0, sem custo nem avaliações). */
+const SEM_QUALIDADE = { nivel: 0, avaliacoes: 0, modelos: [], tokens: null, avisos: [], oficial: false } as const satisfies Partial<Skill>;
+
 export const CATALOGO_BASE = base as Catalogo;
 export const MAX_FUNCOES = 200;
 export const MAX_PEDIDOS = 200;
@@ -26,7 +29,7 @@ export async function catalogoCompleto(db: D1Database): Promise<Catalogo> {
 		if (skills.has(p.id)) continue;
 		skills.set(p.id, {
 			id: p.id, nome: p.nome, dominio: dominios.has(p.dominio) ? p.dominio : omissao,
-			ativa: false, origem: "pedido", descricao: "Identificada na app. Ainda por definir.", entradas: "", saidas: "",
+			ativa: false, origem: "pedido", descricao: "Identificada na app. Ainda por definir.", entradas: "", saidas: "", ...SEM_QUALIDADE, modelos: [], avisos: [],
 		});
 	}
 
@@ -40,7 +43,7 @@ export async function catalogoCompleto(db: D1Database): Promise<Catalogo> {
 		// Passo que deixou de existir (ex.: retirado do YAML): mostrado como skill em falta
 		for (const id of passos) {
 			if (!skills.has(id)) {
-				skills.set(id, { id, nome: id, dominio: omissao, ativa: false, origem: "em-falta", descricao: "Já não está no catálogo.", entradas: "", saidas: "" });
+				skills.set(id, { id, nome: id, dominio: omissao, ativa: false, origem: "em-falta", descricao: "Já não está no catálogo.", entradas: "", saidas: "", ...SEM_QUALIDADE, modelos: [], avisos: [] });
 			}
 		}
 		funcoes.push({ id: f.id, nome: f.nome, palavras: f.palavras, passos, personalizada: true });
