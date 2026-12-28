@@ -25,6 +25,7 @@ Demonstração interativa de **Cloudflare Workflows**: um frontend React mostra,
 - `src/`: frontend React 19 + Tailwind 4, em PT-PT. O sistema visual (escala de 8 px, tipografia, cores por estado via `data-phase`) está em `index.css`. `components/PlanetScene.tsx` desenha o planeta em WebGL, sem imagens nem recursos externos por causa da CSP. `hooks/useWorkflowWebSocket.ts` liga-se a `/ws?instanceId=…`.
 - `test/workflow.test.ts`: testes com `introspectWorkflowInstance` (`disableSleeps`, `mockEvent`, `forceEventTimeout`).
 - `test/api.test.ts`: testes de segurança da API (`SELF.fetch`). Cada teste corresponde a um problema da auditoria (`[#n]`). Usa um IP diferente por teste por causa do rate limiting.
+- `test/protocol.test.ts`: validação das mensagens do WebSocket no frontend.
 - `worker-configuration.d.ts`: **gerado** por `wrangler types`. Não editar à mão.
 - Configs TS separadas: `tsconfig.app.json` (src), `tsconfig.worker.json` (worker + test) e `tsconfig.node.json` (vite config).
 
@@ -49,7 +50,7 @@ Demonstração interativa de **Cloudflare Workflows**: um frontend React mostra,
 - **WebSocket**: no máximo 5 ligações por instância. O `ping` é respondido por `setWebSocketAutoResponse`. Qualquer outra mensagem fecha a ligação (1008). Todas as ligações fecham quando o workflow termina, com sucesso ou com erro (por exemplo, aprovação expirada: `workflow.ts` avisa o DO com `"error"`).
 - **Limpeza** (alarm do DO): `setOwner` agenda a primeira verificação para daqui a 2 h. Se o workflow ainda estiver `running`, o `alarm()` adia mais 2 h, em vez de apagar a chave a meio. Ao fim de 24 h desde a criação (`createdAt`) apaga tudo, esteja como estiver. Quando o workflow termina (`completed`/`error`), a limpeza é antecipada para daqui a 10 min. Ligações WebSocket abertas depois do fim recebem o estado final e são fechadas logo.
 - **Cookie**: `Max-Age` de 65 min, com uma margem sobre o prazo de aprovação de 60 min.
-- **Interface**: o resultado (concluído, erro ou ligação perdida) fica no ecrã até o utilizador iniciar outra execução. Falhas ao iniciar ou aprovar mostram uma mensagem junto ao botão. `APPROVAL_TIMEOUT_MS` em `src/App.tsx` tem de coincidir com o `timeout` em `workflow.ts`.
+- **Interface**: o resultado (concluído, erro ou ligação perdida) fica no ecrã até o utilizador iniciar outra execução. Falhas ao iniciar ou aprovar mostram uma mensagem junto ao botão. Se o WebSocket cair, `useWorkflowWebSocket.ts` religa-se sozinho (até 8 tentativas, com espera crescente; `ping` a cada 30 s) e o botão "Aprovar" mantém-se. Esgotadas as tentativas, há um botão "Voltar a ligar". As mensagens recebidas são validadas em `src/protocol.ts`. `APPROVAL_TIMEOUT_MS` em `src/App.tsx` tem de coincidir com o `timeout` em `workflow.ts`.
 - **Cabeçalhos**: `worker/security.ts` (API) e `public/_headers` (páginas). A CSP proíbe scripts e estilos inline e recursos externos: **não adicionar CDNs, fontes externas nem `<script>` inline** sem atualizar a CSP.
 - **Logs**: nunca registar texto livre do utilizador.
 
@@ -70,7 +71,7 @@ O hook `.claude/hooks/pre-deploy-gate.sh` interceta `wrangler deploy`, `wrangler
 - Se alguma verificação falhar, a publicação é bloqueada.
 - Se todas passarem, pede confirmação ao utilizador.
 
-`--dry-run` é sempre permitido.
+`--dry-run` só é isento nas formas exatas `wrangler deploy --dry-run` (com `--outdir` opcional) e `npm run deploy -- --dry-run`; qualquer variação passa pelas verificações.
 
 ## Auditoria de segurança no início de cada sessão
 

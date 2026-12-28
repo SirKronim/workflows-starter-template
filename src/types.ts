@@ -40,11 +40,12 @@ export interface WorkflowState {
 	currentStep: string | null;
 	stepStatuses: Record<string, StepStatus>;
 	workflowStatus: WorkflowStatus;
-	/** A ligação caiu antes de o workflow terminar. */
-	connectionLost: boolean;
+	/** "retrying": a tentar religar; "lost": tentativas esgotadas. */
+	connection: "ok" | "retrying" | "lost";
 	stepTimings: Record<string, StepTiming>;
 	/** Momento da primeira mensagem recebida. */
 	connectedAt: number | null;
+	/** `null` se ainda decorre ou se acabou enquanto não havia ligação. */
 	finishedAt: number | null;
 }
 

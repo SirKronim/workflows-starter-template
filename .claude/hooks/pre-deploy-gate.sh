@@ -19,13 +19,32 @@ fi
 cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // empty')
 [ -z "$cmd" ] && exit 0
 
-# Só intercetar comandos de publicação; o dry-run (npm run check) é permitido.
-if ! printf '%s' "$cmd" | grep -Eq '(wrangler([[:space:]]+[^[:space:]]+)*[[:space:]]+(deploy|versions[[:space:]]+(upload|deploy)))|(npm[[:space:]]+run[[:space:]]+deploy)'; then
-  exit 0
-fi
-if printf '%s' "$cmd" | grep -Eq -- '--dry-run'; then
-  exit 0
-fi
+# Junta as linhas partidas com "\", tal como a shell, e ignora "2>&1".
+cmd=${cmd//$'\\\n'/}
+cmd=${cmd//2>&1/}
+
+# Um filtro de texto não apanha tudo (scripts, variáveis): é uma rede de
+# segurança contra enganos, além das permissões normais.
+deploy_re='wrangler[^[:space:]]*([[:space:]]+[^[:space:]]+)*[[:space:]]+(deploy|versions([[:space:]]+[^[:space:]]+)*[[:space:]]+(upload|deploy))([[:space:]<>]|$)'
+deploy_re+='|(npm|pnpm|yarn|bun)([[:space:]]+[^[:space:]]+)*[[:space:]]+deploy([[:space:]<>]|$)'
+
+# Só estas formas exatas de dry-run ficam isentas; qualquer variação corre as
+# verificações. Cada subcomando é avaliado em separado.
+dry_run_re='^[[:space:]]*((npx[[:space:]]+)?wrangler[[:space:]]+deploy[[:space:]]+--dry-run([[:space:]]+--outdir[[:space:]]+[A-Za-z0-9_./][A-Za-z0-9_./-]*)?|npm[[:space:]]+run[[:space:]]+deploy[[:space:]]+--[[:space:]]+--dry-run)[[:space:]]*$'
+
+# Retira só os subcomandos isentos e avalia o resto, parte a parte e também
+# junto: um separador dentro de aspas ou de $(...) parte um comando a meio.
+is_deploy=0
+rest=''
+while IFS= read -r part; do
+  printf '%s\n' "$part" | grep -Eq "$dry_run_re" && continue
+  # Sem aspas nem "\", para 'wrangler "deploy"' também ser reconhecido
+  plain=$(printf '%s' "$part" | tr -d "\"'\\\\")
+  rest+=" $plain"
+  printf '%s\n' "$plain" | grep -Eq "$deploy_re" && is_deploy=1
+done < <(printf '%s\n' "$cmd" | tr ';&|()`' '\n')
+printf '%s\n' "$rest" | grep -Eq "$deploy_re" && is_deploy=1
+[ "$is_deploy" -eq 0 ] && exit 0
 
 cd "${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel)}" || exit 2
 

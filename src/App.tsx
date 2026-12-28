@@ -30,9 +30,10 @@ function getPhase(
 ): Phase {
 	if (isStarting) return "starting";
 	if (!instanceId) return "idle";
-	if (state.connectionLost) return "lost";
+	if (state.workflowStatus === "completed" || state.workflowStatus === "error")
+		return state.workflowStatus;
+	if (state.connection === "lost") return "lost";
 	if (state.workflowStatus === "idle") return "starting";
-	if (state.workflowStatus !== "running") return state.workflowStatus;
 	return state.stepStatuses[APPROVAL_STEP] === "waiting"
 		? "waiting"
 		: "running";
@@ -47,11 +48,18 @@ function App() {
 	const [problem, setProblem] = useState<string | null>(null);
 	const routeRef = useRef<HTMLDivElement>(null);
 
-	const state = useWorkflowWebSocket(instanceId);
+	/** Número da execução: ignora respostas que chegam depois de iniciar outra. */
+	const runRef = useRef(0);
+
+	const { state, reconnect } = useWorkflowWebSocket(instanceId);
 	const phase = getPhase(state, instanceId, isStarting);
+	const reconnecting =
+		state.connection === "retrying" &&
+		(phase === "starting" || phase === "running" || phase === "waiting");
 	const now = useNow(phase === "running" || phase === "waiting");
 
 	const handleStart = async () => {
+		runRef.current += 1;
 		setStartedAt(Date.now());
 		setIsStarting(true);
 		setIsApproving(false);
@@ -75,6 +83,7 @@ function App() {
 
 	const handleApprove = async () => {
 		if (!instanceId) return;
+		const run = runRef.current;
 		setIsApproving(true);
 		setProblem(null);
 		try {
@@ -88,6 +97,7 @@ function App() {
 			);
 			if (!response.ok) throw new Error("approval failed");
 		} catch {
+			if (run !== runRef.current) return;
 			setIsApproving(false);
 			setProblem("A aprovação não foi enviada. Tenta de novo.");
 		}
@@ -101,6 +111,11 @@ function App() {
 		(step) => step.name === state.currentStep,
 	)?.label;
 
+	const failedStep =
+		WORKFLOW_STEPS.findIndex(
+			(step) => state.stepStatuses[step.name] === "error",
+		) + 1;
+	const finishTimeKnown = state.finishedAt !== null;
 	const steps = [{ value: String(WORKFLOW_STEPS.length), unit: "passos" }];
 	const hero: Record<
 		Phase,
@@ -128,18 +143,22 @@ function App() {
 		},
 		completed: {
 			label: "Concluído em",
-			parts: clockParts(elapsed),
+			parts: finishTimeKnown ? clockParts(elapsed) : steps,
 			note: "Os quatro passos terminaram sem erros.",
 		},
 		error: {
-			label: "Interrompido ao fim de",
-			parts: clockParts(elapsed),
+			label: finishTimeKnown
+				? "Interrompido ao fim de"
+				: "Interrompido no passo",
+			parts: finishTimeKnown
+				? clockParts(elapsed)
+				: [{ value: String(failedStep), unit: `de ${WORKFLOW_STEPS.length}` }],
 			note: "A aprovação não chegou a tempo. Podes iniciar outra execução.",
 		},
 		lost: {
 			label: "Ligação perdida",
 			parts: steps,
-			note: "Deixámos de receber atualizações. Podes iniciar outra execução.",
+			note: "A execução pode continuar no servidor. Volta a ligar para a retomar.",
 		},
 	};
 	const { label, parts, note } = hero[phase];
@@ -153,7 +172,7 @@ function App() {
 					<header className="topbar">
 						<h1>Workflow em direto</h1>
 						<p className="pill" role="status">
-							{PILL[phase]}
+							{reconnecting ? "A religar" : PILL[phase]}
 						</p>
 						<a
 							href="https://developers.cloudflare.com/workflows"
@@ -183,6 +202,13 @@ function App() {
 								<button onClick={handleApprove} disabled={isApproving}>
 									{isApproving ? "A enviar…" : "Aprovar"}
 								</button>
+							) : phase === "lost" ? (
+								<>
+									<button onClick={reconnect}>Voltar a ligar</button>
+									<button className="secondary" onClick={handleStart}>
+										Nova execução
+									</button>
+								</>
 							) : (
 								<button
 									onClick={handleStart}
