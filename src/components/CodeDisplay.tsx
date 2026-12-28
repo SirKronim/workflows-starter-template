@@ -3,9 +3,6 @@ import type { JSX } from "react";
 
 interface CodeDisplayProps {
 	currentStep: string | null;
-	workflowStatus: "idle" | "running" | "completed" | "error";
-	onStartWorkflow: () => void;
-	isStarting: boolean;
 }
 
 // The workflow code to display (simplified for illustration)
@@ -39,7 +36,7 @@ function highlightSyntax(line: string): JSX.Element {
 	// Comments take precedence
 	if (line.trim().startsWith("//")) {
 		return (
-			<span className="text-neutral-500 dark:text-neutral-400">{line}</span>
+			<span className="code-comment">{line}</span>
 		);
 	}
 
@@ -60,7 +57,7 @@ function highlightSyntax(line: string): JSX.Element {
 					)
 				) {
 					return (
-						<span key={i} className="text-[#0054a6] dark:text-[#61afef]">
+						<span key={i} className="code-keyword">
 							{token}
 						</span>
 					);
@@ -68,7 +65,7 @@ function highlightSyntax(line: string): JSX.Element {
 				// Strings
 				if (/^['"]/.test(token)) {
 					return (
-						<span key={i} className="text-[#a85454] dark:text-[#d19a66]">
+						<span key={i} className="code-string">
 							{token}
 						</span>
 					);
@@ -76,7 +73,7 @@ function highlightSyntax(line: string): JSX.Element {
 				// Numbers
 				if (/^\d+$/.test(token)) {
 					return (
-						<span key={i} className="text-[#047857] dark:text-[#98c379]">
+						<span key={i} className="code-number">
 							{token}
 						</span>
 					);
@@ -88,93 +85,35 @@ function highlightSyntax(line: string): JSX.Element {
 	);
 }
 
-export function CodeDisplay({
-	currentStep,
-	workflowStatus,
-	onStartWorkflow,
-	isStarting,
-}: CodeDisplayProps) {
-	const lines = WORKFLOW_CODE.split("\n");
-
-	// Find the line range for the current step
-	const currentStepDef = WORKFLOW_STEPS.find((s) => s.name === currentStep);
-	const highlightRange = currentStepDef?.lineRange;
-	const isIdle = workflowStatus === "idle" && !isStarting;
+export function CodeDisplay({ currentStep }: CodeDisplayProps) {
+	const range = WORKFLOW_STEPS.find(
+		(step) => step.name === currentStep,
+	)?.lineRange;
 
 	return (
-		<div className="h-full overflow-auto p-4">
-			<div className="backdrop-blur-xl bg-white/80 dark:bg-neutral-900/80 rounded-2xl shadow-float ring-glass overflow-hidden">
-				{/* Window chrome header */}
-				<div className="flex items-center gap-2 px-4 py-3">
-					<div className="flex gap-1.5">
-						<div className="w-3 h-3 rounded-full bg-neutral-300 dark:bg-neutral-500" />
-						<div className="w-3 h-3 rounded-full bg-neutral-300 dark:bg-neutral-500" />
-						<div className="w-3 h-3 rounded-full bg-neutral-300 dark:bg-neutral-500" />
-					</div>
-					<div className="flex-1 text-center">
-						<span className="text-xs text-neutral-500 dark:text-neutral-400 font-medium">
-							workflow.ts
-						</span>
-					</div>
-					<button
-						onClick={isIdle ? onStartWorkflow : undefined}
-						disabled={!isIdle}
-						className={`px-3 py-1 text-xs font-medium rounded-md transition-all ${
-							isIdle
-								? "bg-neutral-900 dark:bg-neutral-800 text-white hover:bg-neutral-700 cursor-pointer"
-								: "bg-neutral-200 dark:bg-neutral-700 text-neutral-400 dark:text-neutral-500 cursor-not-allowed"
-						}`}
-					>
-						Start
-					</button>
-				</div>
-
-				{/* Code content */}
-				<pre className="px-6 pb-6 pt-4 overflow-x-auto">
-					<code className="text-[13px] font-mono leading-relaxed block min-w-max text-neutral-800 dark:text-neutral-200">
-						{lines.map((line, idx) => {
-							const lineNum = idx + 1;
-							const isHighlighted =
-								highlightRange &&
-								lineNum >= highlightRange[0] &&
-								lineNum <= highlightRange[1];
-
-							// Determine if this is first or last highlighted line for rounded corners
-							const isFirstHighlighted =
-								isHighlighted && lineNum === highlightRange![0];
-							const isLastHighlighted =
-								isHighlighted && lineNum === highlightRange![1];
-
-							return (
-								<div
-									key={idx}
-									className={`transition-all duration-200 ${
-										isHighlighted
-											? `bg-blue-500/10 dark:bg-blue-500/20 -mx-3 px-3 ${
-													isFirstHighlighted && isLastHighlighted
-														? "rounded"
-														: isFirstHighlighted
-															? "rounded-t"
-															: isLastHighlighted
-																? "rounded-b"
-																: ""
-												}`
-											: ""
-									}`}
-								>
-									<span
-										className={`whitespace-pre ${
-											isHighlighted ? "font-medium" : ""
-										}`}
-									>
-										{highlightSyntax(line || " ")}
-									</span>
-								</div>
-							);
-						})}
-					</code>
-				</pre>
+		<section className="code" aria-labelledby="code-title">
+			<div className="code-heading">
+				<h2 id="code-title">O código por trás</h2>
+				<p>As linhas do passo atual ficam destacadas durante a execução.</p>
 			</div>
-		</div>
+			<pre tabIndex={0} aria-label="Código do workflow">
+				<code>
+					{WORKFLOW_CODE.split("\n").map((line, index) => {
+						const number = index + 1;
+						const active =
+							range && number >= range[0] && number <= range[1];
+						return (
+							<span
+								key={number}
+								className="code-line"
+								data-active={active || undefined}
+							>
+								{highlightSyntax(line || " ")}
+							</span>
+						);
+					})}
+				</code>
+			</pre>
+		</section>
 	);
 }
