@@ -1,137 +1,219 @@
-import { useState, useEffect } from "react";
-import { WorkflowDiagram } from "./components/WorkflowDiagram";
+import { useRef, useState } from "react";
 import { CodeDisplay } from "./components/CodeDisplay";
-import { BackgroundDots } from "./components/BackgroundDots";
+import { PlanetScene } from "./components/PlanetScene";
+import { RouteArc } from "./components/RouteArc";
+import { StepPanel } from "./components/StepPanel";
+import { clockParts } from "./format";
+import { useNow } from "./hooks/useNow";
 import { useWorkflowWebSocket } from "./hooks/useWorkflowWebSocket";
 import { WORKFLOW_STEPS } from "./types";
+import type { Phase, WorkflowState } from "./types";
+
+const APPROVAL_STEP = "wait for approval";
+/** Igual ao `timeout` do passo de aprovação em worker/workflow.ts. */
+const APPROVAL_TIMEOUT_MS = 60 * 60 * 1000;
+
+const PILL: Record<Phase, string> = {
+	idle: "Pronto",
+	starting: "A ligar",
+	running: "Em direto",
+	waiting: "À tua espera",
+	completed: "Concluído",
+	error: "Interrompido",
+	lost: "Sem ligação",
+};
+
+function getPhase(
+	state: WorkflowState,
+	instanceId: string | null,
+	isStarting: boolean,
+): Phase {
+	if (isStarting) return "starting";
+	if (!instanceId) return "idle";
+	if (state.connectionLost) return "lost";
+	if (state.workflowStatus === "idle") return "starting";
+	if (state.workflowStatus !== "running") return state.workflowStatus;
+	return state.stepStatuses[APPROVAL_STEP] === "waiting"
+		? "waiting"
+		: "running";
+}
 
 function App() {
 	const [instanceId, setInstanceId] = useState<string | null>(null);
+	/** Momento do clique em "Iniciar": o tempo total conta a partir daqui. */
+	const [startedAt, setStartedAt] = useState(0);
 	const [isStarting, setIsStarting] = useState(false);
-	const workflowState = useWorkflowWebSocket(instanceId);
+	const [isApproving, setIsApproving] = useState(false);
+	const [problem, setProblem] = useState<string | null>(null);
+	const routeRef = useRef<HTMLDivElement>(null);
 
-	// Workflow terminado: voltar ao início. Em caso de erro (ex.: aprovação
-	// expirada) espera-se mais tempo, para o utilizador ler a mensagem.
-	useEffect(() => {
-		const status = workflowState.workflowStatus;
-		if (status === "completed" || status === "error") {
-			const timer = setTimeout(
-				() => {
-					setInstanceId(null);
-					setIsStarting(false);
-				},
-				status === "error" ? 5000 : 1500,
-			);
-			return () => clearTimeout(timer);
-		}
-	}, [workflowState.workflowStatus]);
+	const state = useWorkflowWebSocket(instanceId);
+	const phase = getPhase(state, instanceId, isStarting);
+	const now = useNow(phase === "running" || phase === "waiting");
 
-	useEffect(() => {
-		if (
-			workflowState.workflowStatus === "running" &&
-			workflowState.currentStep
-		) {
-			setIsStarting(false);
-		}
-	}, [workflowState.workflowStatus, workflowState.currentStep]);
-
-	const handleStartWorkflow = async () => {
+	const handleStart = async () => {
+		setStartedAt(Date.now());
 		setIsStarting(true);
-
+		setIsApproving(false);
+		setProblem(null);
+		setInstanceId(null);
 		try {
-			const response = await fetch("/api/workflow/start", {
-				method: "POST",
-			});
-
-			if (!response.ok) {
-				throw new Error("Failed to start workflow");
+			const response = await fetch("/api/workflow/start", { method: "POST" });
+			if (response.status === 429) {
+				setProblem("Demasiados pedidos seguidos. Espera um minuto e tenta de novo.");
+				return;
 			}
-
-			const data = await response.json();
+			if (!response.ok) throw new Error("start failed");
+			const data: { instanceId: string } = await response.json();
 			setInstanceId(data.instanceId);
 		} catch {
-			alert("Failed to start workflow. Please try again.");
+			setProblem("Não foi possível iniciar. Verifica a ligação e tenta de novo.");
+		} finally {
 			setIsStarting(false);
 		}
 	};
 
-	return (
-		<div className="min-h-screen bg-neutral-50/30 dark:bg-neutral-950 flex flex-col relative">
-			{/* Background dots across entire page */}
-			<div className="absolute inset-0 text-neutral-200/50 dark:text-neutral-700/40 overflow-hidden">
-				<BackgroundDots />
-			</div>
+	const handleApprove = async () => {
+		if (!instanceId) return;
+		setIsApproving(true);
+		setProblem(null);
+		try {
+			const response = await fetch(
+				`/api/workflow/event/${encodeURIComponent(instanceId)}`,
+				{
+					method: "POST",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify({ approved: true, comment: "Approved via UI" }),
+				},
+			);
+			if (!response.ok) throw new Error("approval failed");
+		} catch {
+			setIsApproving(false);
+			setProblem("A aprovação não foi enviada. Tenta de novo.");
+		}
+	};
 
-			{/* Minimal Integrated Header */}
-			<header className="px-6 pt-6 pb-4 relative z-10">
-				<div className="flex items-center justify-between">
-					<div className="flex items-center gap-3">
-						<svg
-							role="img"
-							viewBox="0 0 460 271.2"
-							aria-hidden="true"
-							className="h-5 w-auto opacity-90"
+	const elapsed = Math.max(0, (state.finishedAt ?? now) - startedAt);
+	const waitingSince =
+		state.stepTimings[APPROVAL_STEP]?.start ?? state.connectedAt ?? now;
+	const remaining = APPROVAL_TIMEOUT_MS - Math.max(0, now - waitingSince);
+	const currentLabel = WORKFLOW_STEPS.find(
+		(step) => step.name === state.currentStep,
+	)?.label;
+
+	const steps = [{ value: String(WORKFLOW_STEPS.length), unit: "passos" }];
+	const hero: Record<
+		Phase,
+		{ label: string; parts: { value: string; unit: string }[]; note: string }
+	> = {
+		idle: {
+			label: "Uma execução em",
+			parts: steps,
+			note: "Segue cada passo em direto. A meio, a decisão é tua.",
+		},
+		starting: {
+			label: "A preparar",
+			parts: steps,
+			note: "A criar a execução e a abrir a ligação em direto.",
+		},
+		running: {
+			label: currentLabel ?? "A começar",
+			parts: clockParts(elapsed),
+			note: "Tempo decorrido desde o início.",
+		},
+		waiting: {
+			label: "A aprovação expira em",
+			parts: clockParts(remaining),
+			note: "O workflow está parado e só continua quando aprovares.",
+		},
+		completed: {
+			label: "Concluído em",
+			parts: clockParts(elapsed),
+			note: "Os quatro passos terminaram sem erros.",
+		},
+		error: {
+			label: "Interrompido ao fim de",
+			parts: clockParts(elapsed),
+			note: "A aprovação não chegou a tempo. Podes iniciar outra execução.",
+		},
+		lost: {
+			label: "Ligação perdida",
+			parts: steps,
+			note: "Deixámos de receber atualizações. Podes iniciar outra execução.",
+		},
+	};
+	const { label, parts, note } = hero[phase];
+
+	return (
+		<div className="app" data-phase={phase}>
+			<main>
+				<section className="hero">
+					<PlanetScene phase={phase} anchorRef={routeRef} />
+
+					<header className="topbar">
+						<h1>Workflow em direto</h1>
+						<p className="pill" role="status">
+							{PILL[phase]}
+						</p>
+						<a
+							href="https://developers.cloudflare.com/workflows"
+							target="_blank"
+							rel="noopener noreferrer"
 						>
-							<path
-								fill="#FBAD41"
-								d="M328.6,125.6c-0.8,0-1.5,0.6-1.8,1.4l-4.8,16.7c-2.1,7.2-1.3,13.8,2.2,18.7c3.2,4.5,8.6,7.1,15.1,7.4l26.2,1.6c0.8,0,1.5,0.4,1.9,1c0.4,0.6,0.5,1.5,0.3,2.2c-0.4,1.2-1.6,2.1-2.9,2.2l-27.3,1.6c-14.8,0.7-30.7,12.6-36.3,27.2l-2,5.1c-0.4,1,0.3,2,1.4,2h93.8c1.1,0,2.1-0.7,2.4-1.8c1.6-5.8,2.5-11.9,2.5-18.2c0-37-30.2-67.2-67.3-67.2C330.9,125.5,329.7,125.5,328.6,125.6z"
-							/>
-							<path
-								fill="#F6821F"
-								d="M292.8,204.4c2.1-7.2,1.3-13.8-2.2-18.7c-3.2-4.5-8.6-7.1-15.1-7.4l-123.1-1.6c-0.8,0-1.5-0.4-1.9-1s-0.5-1.4-0.3-2.2c0.4-1.2,1.6-2.1,2.9-2.2l124.2-1.6c14.7-0.7,30.7-12.6,36.3-27.2l7.1-18.5c0.3-0.8,0.4-1.6,0.2-2.4c-8-36.2-40.3-63.2-78.9-63.2c-35.6,0-65.8,23-76.6,54.9c-7-5.2-15.9-8-25.5-7.1c-17.1,1.7-30.8,15.4-32.5,32.5c-0.4,4.4-0.1,8.7,0.9,12.7c-27.9,0.8-50.2,23.6-50.2,51.7c0,2.5,0.2,5,0.5,7.5c0.2,1.2,1.2,2.1,2.4,2.1h227.2c1.3,0,2.5-0.9,2.9-2.2L292.8,204.4z"
-							/>
-						</svg>
-						<div className="w-px h-4 bg-neutral-300/50 dark:bg-neutral-600/50" />
-						<h1 className="text-sm font-medium text-neutral-600 dark:text-neutral-400">
-							Workflows Starter Template
-						</h1>
+							Documentação
+						</a>
+					</header>
+
+					<div className="headline">
+						<div>
+							<p className="headline-label">{label}</p>
+							<p className="headline-value">
+								{parts.map(({ value, unit }) => (
+									<span key={unit}>
+										{value}
+										<small>{unit}</small>
+									</span>
+								))}
+							</p>
+							<p className="headline-note">{note}</p>
+						</div>
+
+						<div className="action">
+							{phase === "waiting" ? (
+								<button onClick={handleApprove} disabled={isApproving}>
+									{isApproving ? "A enviar…" : "Aprovar"}
+								</button>
+							) : (
+								<button
+									onClick={handleStart}
+									disabled={phase === "starting" || phase === "running"}
+								>
+									{phase === "starting"
+										? "A iniciar…"
+										: phase === "running"
+											? "A decorrer…"
+											: phase === "idle"
+												? "Iniciar workflow"
+												: "Nova execução"}
+								</button>
+							)}
+							{problem && (phase === "idle" || phase === "waiting") && (
+								<p className="problem" role="alert">
+									{problem}
+								</p>
+							)}
+						</div>
 					</div>
 
-					<a
-						href="https://developers.cloudflare.com/workflows"
-						target="_blank"
-						rel="noopener noreferrer"
-						className="text-xs font-medium text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200 transition-colors"
-					>
-						Documentation →
-					</a>
-				</div>
-			</header>
+					<RouteArc ref={routeRef} stepStatuses={state.stepStatuses} />
 
-			{workflowState.workflowStatus === "error" && (
-				<div
-					role="alert"
-					className="mx-6 mb-4 px-4 py-3 rounded-lg relative z-10 text-sm bg-red-500/10 dark:bg-red-500/20 text-red-700 dark:text-red-300 ring-1 ring-red-400/40"
-				>
-					The workflow stopped: no approval was received in time. You can start
-					a new one in a moment.
-				</div>
-			)}
-
-			{/* Main content - unified canvas */}
-			<main className="flex-1 flex flex-col lg:flex-row overflow-hidden relative z-10">
-				{/* Left side - Code (responsive width) */}
-				<div className="w-full lg:w-[60%] overflow-hidden px-6 pb-6">
-					<CodeDisplay
-						currentStep={workflowState.currentStep}
-						workflowStatus={workflowState.workflowStatus}
-						onStartWorkflow={handleStartWorkflow}
-						isStarting={isStarting}
+					<StepPanel
+						stepStatuses={state.stepStatuses}
+						stepTimings={state.stepTimings}
 					/>
-				</div>
+				</section>
 
-				{/* Right side - Diagram (responsive width) */}
-				<div className="flex-1 overflow-hidden px-6 lg:pl-8 lg:pr-6 pb-6">
-					<WorkflowDiagram
-						steps={WORKFLOW_STEPS}
-						stepStatuses={workflowState.stepStatuses}
-						currentStep={workflowState.currentStep}
-						instanceId={instanceId}
-						workflowStatus={workflowState.workflowStatus}
-						onStartWorkflow={handleStartWorkflow}
-						isStarting={isStarting}
-					/>
-				</div>
+				<CodeDisplay currentStep={state.currentStep} />
 			</main>
 		</div>
 	);
